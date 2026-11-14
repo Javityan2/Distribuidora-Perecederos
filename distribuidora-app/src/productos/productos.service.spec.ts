@@ -12,6 +12,51 @@ import { USUARIO_REPOSITORY } from '../usuarios/usuarios.tokens';
 import { UsuariosService } from '../usuarios/usuarios.service';
 
 describe('Servicios con repositorios intercambiables', () => {
+  it('ofrece únicamente la existencia vigente por encima del stock mínimo', async () => {
+    const repositorio = new InMemoryInventarioRepository();
+    const productos = new ProductosService(repositorio, repositorio);
+    const producto = await productos.crear({
+      nombre: 'Res',
+      presentacion: 'Granel',
+      categoria: 'Res',
+      unidadMedida: 'kg',
+      precioBase: 180,
+      stockMinimo: 5,
+    });
+    const ahora = Date.now();
+    const ingreso = new Date(ahora - 60000);
+    const caducidad = new Date(ahora + 3600000);
+    const lote = {
+      productoId: producto.id,
+      proveedor: 'Proveedor',
+      fechaIngreso: ingreso,
+    };
+    await repositorio.crearLote({
+      ...lote,
+      cantidadDisponible: 50,
+      fechaCaducidad: new Date(ahora - 1),
+    });
+    expect(await productos.listarDisponibles()).toEqual([]);
+    await repositorio.crearLote({
+      ...lote,
+      cantidadDisponible: 10,
+      fechaCaducidad: caducidad,
+    });
+    await repositorio.crearLote({
+      ...lote,
+      cantidadDisponible: 10,
+      fechaCaducidad: new Date(ahora + 7200000),
+    });
+    expect(await productos.listarDisponibles()).toEqual([
+      expect.objectContaining({
+        id: producto.id,
+        categoria: 'Res',
+        cantidadDisponible: 15,
+        frescuraHasta: caducidad.toISOString(),
+      }),
+    ]);
+  });
+
   it('crea catálogo y pedidos usando memoria mediante los mismos tokens', async () => {
     const perfiles = new InMemoryUsuarioRepository();
     const cliente = await perfiles.crear({

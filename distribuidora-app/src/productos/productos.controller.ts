@@ -18,6 +18,20 @@ export class ProductosController {
     return this.productos.listar();
   }
   @Publico()
+  @Get('disponibles')
+  @ApiOperation({ summary: 'Consultar productos que pueden pedirse' })
+  listarDisponibles() {
+    return this.productos.listarDisponibles();
+  }
+
+  @Publico()
+  @Get(':id/disponibilidad')
+  @ApiOperation({ summary: 'Consultar disponibilidad y frescura del producto' })
+  disponibilidad(@Param('id', IdPositivoPipe) id: number) {
+    return this.productos.disponibilidad(id);
+  }
+
+  @Publico()
   @Get(':id')
   @ApiOperation({ summary: 'Buscar un producto por identificador' })
   buscar(@Param('id', IdPositivoPipe) id: number) {

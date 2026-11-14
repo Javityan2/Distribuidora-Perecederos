@@ -22,6 +22,7 @@ export interface InventarioRepository {
 
   // Pedidos
   crearPedido(pedido: NuevoPedido): Promise<Pedido>;
+  listarPedidosConReserva(): Promise<Pedido[]>;
   buscarPedido(pedidoId: number): Promise<Pedido | null>;
   actualizarPedido(pedido: Pedido): Promise<Pedido>;
 

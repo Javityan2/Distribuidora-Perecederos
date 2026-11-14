@@ -58,6 +58,26 @@ export class StockMinimoComprometidoError extends ErrorDeDominio {
   }
 }
 
+export class FechaEntregaInvalidaError extends ErrorDeDominio {
+  constructor() {
+    super('Elige una fecha de entrega válida a partir de hoy');
+  }
+}
+
+export class ImportePedidoInvalidoError extends ErrorDeDominio {
+  constructor() {
+    super('El importe del pedido supera el máximo permitido');
+  }
+}
+
+export class EstadoPedidoInvalidoError extends ErrorDeDominio {
+  constructor() {
+    super(
+      'El pedido debe estar surtido para enviarlo y en ruta para marcarlo como entregado',
+    );
+  }
+}
+
 export class FechaInvalidaError extends ErrorDeDominio {
   constructor() {
     super('Las fechas deben ser válidas y la caducidad posterior al ingreso');

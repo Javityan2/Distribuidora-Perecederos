@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { LoginDto } from '../dto/login.dto';
 import type { CredencialesRepository } from '../dominio/credenciales.repository';
 import { CREDENCIALES_REPOSITORY } from '../usuarios.tokens';
+import type { Credencial } from '../dominio/contrato-sesion';
 import { PasswordService } from '../infraestructura/password.service';
 
 @Injectable()
@@ -13,7 +14,7 @@ export class LoginService {
     private readonly passwords: PasswordService,
     private readonly jwt: JwtService,
   ) {}
-  async iniciarSesion(datos: LoginDto) {
+  async iniciarSesion(datos: LoginDto): Promise<Credencial> {
     const usuario = await this.repo.buscarPorCorreo(
       datos.correo.trim().toLowerCase(),
     );

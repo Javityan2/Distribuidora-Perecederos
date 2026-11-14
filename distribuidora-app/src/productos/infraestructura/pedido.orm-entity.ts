@@ -1,6 +1,8 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { EstadoPedido } from '../dominio/entidades';
 
+import type { DatosPedidoConfirmado } from '../dominio/pedido-portal';
+
 @Entity('pedidos')
 export class PedidoOrmEntity {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
@@ -22,4 +24,7 @@ export class PedidoOrmEntity {
     default: 'recibido',
   })
   estado!: EstadoPedido;
+
+  @Column({ type: 'json', nullable: true })
+  confirmacion!: DatosPedidoConfirmado | null;
 }

@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { InventarioService } from './dominio/inventario.service';
 import type { InventarioRepository } from './dominio/inventario.repository';
 import type { CatalogoRepository } from './dominio/catalogo.repository';
+import type { ConfirmacionPedido } from './dominio/pedido-portal';
 import type { NuevoPedido } from './dominio/entidades';
 import { PedidoNoEncontradoError } from './dominio/errores';
 import { INVENTARIO_REPOSITORY, CATALOGO_REPOSITORY } from './productos.tokens';
@@ -28,6 +29,10 @@ export class PedidosService {
     await this.usuarios.buscarClienteActivo(datos.clienteId);
     return this.inventario.crearPedido(datos);
   }
+  confirmar(datos: ConfirmacionPedido, usuario: Usuario) {
+    return this.inventario.confirmarPedido(usuario.id, datos);
+  }
+
   async buscar(id: number, usuario: Usuario) {
     const pedido = await this.repo.buscarPedido(id);
     if (!pedido) throw new PedidoNoEncontradoError(id);

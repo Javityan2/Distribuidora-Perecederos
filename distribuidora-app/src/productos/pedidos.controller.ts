@@ -1,8 +1,10 @@
 import type { Response } from 'express';
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InventarioService } from './dominio/inventario.service';
 import { PedidosService } from './pedidos.service';
+import { ConfirmarPedidoDto } from './dto/confirmar-pedido.dto';
+import { CambiarEstadoPedidoDto } from './dto/cambiar-estado-pedido.dto';
 import { CrearPedidoDto } from './dto/crear-pedido.dto';
 import { CrearSurtidoDto } from './dto/crear-surtido.dto';
 import { Roles } from '../usuarios/roles.guard';
@@ -34,6 +36,21 @@ export class PedidosController {
     respuesta.setHeader('Location', `/pedidos/${pedido.id}`);
     return pedido;
   }
+  @Post('confirmacion')
+  @Roles('cliente')
+  @ApiOperation({
+    summary: 'Confirmar el pedido del cliente y reservar existencia',
+  })
+  async confirmar(
+    @Body() datos: ConfirmarPedidoDto,
+    @UsuarioActual() usuario: Usuario,
+    @Res({ passthrough: true }) respuesta: Response,
+  ) {
+    const pedido = await this.pedidos.confirmar(datos, usuario);
+    respuesta.setHeader('Location', `/pedidos/${pedido.id}`);
+    return pedido;
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Consultar un pedido y comprobar su propietario' })
   buscar(
@@ -42,6 +59,16 @@ export class PedidosController {
   ) {
     return this.pedidos.buscar(id, usuario);
   }
+  @Patch(':id/estado')
+  @Roles('administrador')
+  @ApiOperation({ summary: 'Avanzar el estado de reparto' })
+  cambiarEstado(
+    @Param('id', IdPositivoPipe) id: number,
+    @Body() datos: CambiarEstadoPedidoDto,
+  ) {
+    return this.inventario.cambiarEstadoPedido(id, datos.estado);
+  }
+
   @Post(':id/surtidos')
   @Roles('administrador', 'almacenista')
   @ApiOperation({ summary: 'Surtir el pedido mediante rotación FEFO' })

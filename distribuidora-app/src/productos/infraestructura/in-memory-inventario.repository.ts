@@ -113,6 +113,14 @@ export class InMemoryInventarioRepository
     this.pedidos.push(structuredClone(pedido));
     return structuredClone(pedido);
   }
+  async listarPedidosConReserva() {
+    return structuredClone(
+      this.pedidos.filter(
+        (pedido) => pedido.estado === 'recibido' && pedido.confirmacion,
+      ),
+    );
+  }
+
   async buscarPedido(id: number) {
     return structuredClone(this.pedidos.find((p) => p.id === id) ?? null);
   }

@@ -1,3 +1,5 @@
+import type { DatosPedidoConfirmado } from './pedido-portal';
+
 // Productos que vende la distribuidora
 export interface Producto {
   id: number;
@@ -6,6 +8,7 @@ export interface Producto {
   unidadMedida: 'kg' | 'pieza' | 'caja';
   precioBase: number;
   stockMinimo: number;
+  categoria?: string;
 }
 
 // Cada entrada de mercancía debe generar un lote.
@@ -26,6 +29,7 @@ export interface Pedido {
   clienteId: number;
   fecha: Date;
   estado: EstadoPedido;
+  confirmacion?: DatosPedidoConfirmado;
 }
 
 // Resultado de surtir

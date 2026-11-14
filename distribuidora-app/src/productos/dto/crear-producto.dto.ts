@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEnum,
   IsNumber,
+  IsOptional,
   IsString,
   Max,
   MaxLength,
@@ -27,6 +28,16 @@ export class CrearProductoDto {
   @MinLength(1)
   @MaxLength(100)
   presentacion!: string;
+
+  @ApiPropertyOptional({ example: 'Res' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  categoria?: string;
   @ApiProperty({ enum: ['kg', 'pieza', 'caja'] })
   @IsEnum({ kg: 'kg', pieza: 'pieza', caja: 'caja' })
   unidadMedida!: 'kg' | 'pieza' | 'caja';

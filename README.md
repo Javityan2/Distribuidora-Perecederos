@@ -174,14 +174,20 @@ npm run test:e2e -- --runInBand
 
 Las pruebas unitarias cubren las reglas, la precisión decimal, el hash, los identificadores y el uso de los mismos servicios con repositorios en memoria. La prueba HTTP básica utiliza un módulo aislado.
 
-La integración MySQL crea una base temporal separada, aplica las dos migraciones y prueba registro, login, permisos, propiedad de pedidos, surtido FEFO, mermas, rollback, concurrencia, metadatos, Swagger y CORS. Esa prueba requiere permisos para crear y eliminar su propia base `distribuidora_test_<timestamp>`. La base de trabajo no se modifica.
+La integración MySQL crea una base temporal separada, aplica las migraciones de inventario, seguridad, categoría y confirmación y prueba registro, login, permisos, propiedad de pedidos, surtido FEFO, mermas, rollback, concurrencia, metadatos, Swagger y CORS. Esa prueba requiere permisos para crear y eliminar su propia base `distribuidora_test_<timestamp>`. La base de trabajo no se modifica.
 
-Los resultados se encuentran en `docs/evidencias/pruebas-avance2.json`. Las peticiones de REST Client complementan las pruebas automatizadas y utilizan las credenciales locales del seed.
+La evidencia histórica del Avance 2 se encuentra en `docs/evidencias/pruebas-avance2.json`. La prueba de la rama del portal escribe sus resultados en `docs/evidencias/pruebas-servicio-portal.json`. Las peticiones de REST Client complementan las pruebas automatizadas y utilizan las credenciales locales del seed.
 
-## Alcance actual
+## Portal del cliente
 
-El proyecto corresponde al servicio central del avance 2. Las líneas se reciben al surtir y los movimientos conservan los lotes utilizados. El proveedor se registra como texto. Los estados de reparto forman parte del modelo, aunque sus operaciones no están expuestas.
+La rama `feat-storefront` contiene una aplicación independiente de React que consume el servicio HTTP. La configuración y los comandos de arranque se encuentran en el [README del portal](portal-cliente/README.md).
 
-La interfaz de usuario de los avances posteriores consumirá esta API. El catálogo público, el contrato de respuesta y el control de acceso constituyen la conexión con esa capa.
+## Alcance del servicio
+
+El servicio conserva las operaciones del Avance 2 y agrega la confirmación para el portal. `POST /pedidos/confirmacion` toma el cliente de la sesión, comprueba las cantidades y la vigencia hasta el fin de la fecha solicitada en Sonora, y guarda los renglones con sus importes en centavos. La confirmación reduce la disponibilidad pública en la misma transacción. El descuento físico por lote se realiza al surtir.
+
+`GET /pedidos` y `GET /pedidos/:id` incluyen la confirmación cuando el pedido tiene renglones y fecha de entrega. Los pedidos anteriores conservan su estado. El surtido de esos pedidos sigue usando las líneas enviadas por almacén. `PATCH /pedidos/:id/estado` permite al administrador cambiar de surtido a en ruta y después a entregado.
+
+El portal consume el catálogo público y la sesión mediante el contrato HTTP del servicio.
 
 Los documentos se encuentran en [Avance 01](docs/entregas/avance-01-corregido.pdf) y [Avance 02](docs/entregas/avance-02-servicio-seguridad.pdf).

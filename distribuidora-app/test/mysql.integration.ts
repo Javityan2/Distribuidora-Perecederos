@@ -17,6 +17,9 @@ import { JwtService } from '@nestjs/jwt';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CrearInventario1792703804844 } from '../src/database/migrations/1792703804844-CrearInventario';
 import { AgregarPasswordHash1792709127226 } from '../src/database/migrations/1792709127226-AgregarPasswordHash';
+import { AgregarCategoriaProducto1794550000000 } from '../src/database/migrations/1794550000000-AgregarCategoriaProducto';
+import { GuardarConfirmacionPedido1794550100000 } from '../src/database/migrations/1794550100000-GuardarConfirmacionPedido';
+import { fechaLocalSonora } from '../src/productos/dominio/pedido-portal';
 import { configurarApi } from '../src/comun/configurar-api';
 import { PasswordService } from '../src/usuarios/infraestructura/password.service';
 import { UsuarioOrmEntity } from '../src/usuarios/infraestructura/usuario.orm-entity';
@@ -57,13 +60,15 @@ async function ejecutar() {
       migrations: [
         CrearInventario1792703804844,
         AgregarPasswordHash1792709127226,
+        AgregarCategoriaProducto1794550000000,
+        GuardarConfirmacionPedido1794550100000,
       ],
       synchronize: false,
     });
     await migrador.initialize();
-    assert.equal((await migrador.runMigrations()).length, 2);
+    assert.equal((await migrador.runMigrations()).length, 4);
     assert.equal((await migrador.runMigrations()).length, 0);
-    ok('Dos migraciones desde cero; segunda ejecución sin cambios');
+    ok('Cuatro migraciones desde cero; segunda ejecución sin cambios');
     process.env.DB_DATABASE = nombre;
     // La configuración del módulo utiliza la base temporal seleccionada.
     const { AppModule } =
@@ -521,6 +526,99 @@ async function ejecutar() {
     await ur.eliminar(perfil.id);
     assert.equal(await ur.buscarPorId(perfil.id), null);
     ok('Contrato de usuarios y rollback del repositorio MySQL');
+    const productoPortal = await repo.crearProducto({
+      nombre: 'Res para el portal',
+      categoria: 'Res',
+      presentacion: 'A granel',
+      unidadMedida: 'kg',
+      precioBase: 180,
+      stockMinimo: 5,
+    });
+    await repo.crearLote({
+      ...nuevoLote('Portal', 10),
+      productoId: productoPortal.id,
+      cantidadDisponible: 20,
+      fechaIngreso: new Date(ingreso),
+      fechaCaducidad: new Date(fecha(10)),
+    });
+    const datosPortal = {
+      fechaEntrega: fechaLocalSonora(new Date()),
+      lineas: [{ productoId: productoPortal.id, cantidad: 12 }],
+    };
+    assert.equal(
+      (await llamada('/pedidos/confirmacion', 'POST', datosPortal, tl)).status,
+      403,
+    );
+    const confirmado = await llamada<Pedido>(
+      '/pedidos/confirmacion',
+      'POST',
+      datosPortal,
+      tc,
+    );
+    assert.equal(confirmado.status, 201);
+    const idPortal = confirmado.body.data.id;
+    assert.equal(confirmado.body.data.confirmacion?.totalCentavos, 216000);
+    const lectura = await llamada<Pedido>(
+      `/pedidos/${idPortal}`,
+      'GET',
+      undefined,
+      tc,
+    );
+    assert.deepEqual(
+      lectura.body.data.confirmacion,
+      confirmado.body.data.confirmacion,
+    );
+    assert.equal(
+      (await llamada('/pedidos/confirmacion', 'POST', datosPortal, tc)).status,
+      409,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idPortal}/surtidos`,
+          'POST',
+          { lineas: [] },
+          tl,
+        )
+      ).status,
+      201,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idPortal}/estado`,
+          'PATCH',
+          { estado: 'en ruta' },
+          tc,
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idPortal}/estado`,
+          'PATCH',
+          { estado: 'en ruta' },
+          ta,
+        )
+      ).status,
+      200,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idPortal}/estado`,
+          'PATCH',
+          { estado: 'entregado' },
+          ta,
+        )
+      ).status,
+      200,
+    );
+    ok(
+      'Confirmación, reserva, persistencia y seguimiento del pedido del portal',
+    );
     const doc = await fetch(url + '/docs-json');
     assert.equal(doc.status, 200);
     const spec = (await doc.json()) as OpenAPIObject;
@@ -543,7 +641,7 @@ async function ejecutar() {
     ok('Swagger generado desde código y CORS limitado a orígenes configurados');
     mkdirSync('../docs/evidencias', { recursive: true });
     writeFileSync(
-      '../docs/evidencias/pruebas-avance2.json',
+      '../docs/evidencias/pruebas-servicio-portal.json',
       JSON.stringify(
         {
           fecha: new Date().toISOString(),

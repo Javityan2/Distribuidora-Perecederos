@@ -15,6 +15,60 @@ import { InventarioService } from './inventario.service';
 describe('Reglas de inventario', () => {
   for (const escenario of escenarios) it(escenario.nombre, escenario.ejecutar);
 
+  it('reserva 12 kg sin descontarlos hasta el surtido y conserva el historial', async () => {
+    const { servicio, repo } = preparar();
+    const pedido = await servicio.confirmarPedido(1, {
+      fechaEntrega: '2026-10-20',
+      lineas: [{ productoId: 1, cantidad: 12 }],
+    });
+    expect(pedido.estado).toBe('recibido');
+    expect(pedido.confirmacion?.totalCentavos).toBe(216000);
+    expect((await repo.buscarLote(2))?.cantidadDisponible).toBe(10);
+    await expect(
+      servicio.confirmarPedido(2, {
+        fechaEntrega: '2026-10-20',
+        lineas: [{ productoId: 1, cantidad: 4 }],
+      }),
+    ).rejects.toThrow('stock mínimo');
+    await expect(
+      servicio.cambiarEstadoPedido(pedido.id, 'entregado'),
+    ).rejects.toThrow();
+    const movimientos = await servicio.surtirPedido(pedido.id, []);
+    expect(movimientos[0].lotes).toEqual([
+      { loteId: 2, cantidad: 10 },
+      { loteId: 1, cantidad: 2 },
+    ]);
+    expect(await repo.listarPedidosConReserva()).toHaveLength(0);
+    await servicio.cambiarEstadoPedido(pedido.id, 'en ruta');
+    const entregado = await servicio.cambiarEstadoPedido(
+      pedido.id,
+      'entregado',
+    );
+    expect(entregado.estado).toBe('entregado');
+    expect(entregado.confirmacion).toEqual(pedido.confirmacion);
+  });
+
+  it('rechaza una fecha sin frescura suficiente y protege reservas concurrentes', async () => {
+    const { servicio, repo } = preparar();
+    const datos = {
+      fechaEntrega: '2026-10-20',
+      lineas: [{ productoId: 1, cantidad: 12 }],
+    };
+    await expect(
+      servicio.confirmarPedido(1, { ...datos, fechaEntrega: '2026-10-23' }),
+    ).rejects.toThrow('disponible 10');
+    expect(await repo.listarPedidosConReserva()).toHaveLength(0);
+    const resultados = await Promise.allSettled([
+      servicio.confirmarPedido(1, datos),
+      servicio.confirmarPedido(2, datos),
+    ]);
+    expect(resultados.map((resultado) => resultado.status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
+    expect(await repo.listarPedidosConReserva()).toHaveLength(1);
+  });
+
   it('permite alcanzar exactamente el mínimo y agrupa líneas repetidas', async () => {
     const { servicio, repo } = preparar();
     const pedido = await servicio.crearPedido({ clienteId: 1 });

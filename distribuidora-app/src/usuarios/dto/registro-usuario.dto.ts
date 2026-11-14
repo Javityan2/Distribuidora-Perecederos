@@ -2,7 +2,9 @@ import { Transform } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
-export class RegistroUsuarioDto {
+import type { RegistroCliente } from '../dominio/contrato-sesion';
+
+export class RegistroUsuarioDto implements RegistroCliente {
   @IsString()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,

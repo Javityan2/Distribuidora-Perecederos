@@ -35,6 +35,7 @@ export class MysqlInventarioRepository
       id: registro.id,
       nombre: registro.nombre,
       presentacion: registro.presentacion,
+      categoria: registro.categoria,
       unidadMedida: registro.unidadMedida,
       precioBase: Number(registro.precioBase),
       stockMinimo: Number(registro.stockMinimo),
@@ -150,6 +151,7 @@ export class MysqlInventarioRepository
       clienteId: registro.clienteId,
       fecha: registro.fecha,
       estado: registro.estado,
+      ...(registro.confirmacion ? { confirmacion: registro.confirmacion } : {}),
     };
   }
 
@@ -158,6 +160,7 @@ export class MysqlInventarioRepository
 
     const registro = repositorio.create({
       clienteId: datos.clienteId,
+      confirmacion: datos.confirmacion ?? null,
       fecha: new Date(),
       estado: 'recibido',
     });
@@ -165,6 +168,17 @@ export class MysqlInventarioRepository
     const guardado = await repositorio.save(registro);
 
     return this.convertirPedido(guardado);
+  }
+
+  async listarPedidosConReserva(): Promise<Pedido[]> {
+    const registros = await this.manager
+      .getRepository(PedidoOrmEntity)
+      .createQueryBuilder('pedido')
+      .where('pedido.estado = :estado AND pedido.confirmacion IS NOT NULL', {
+        estado: 'recibido',
+      })
+      .getMany();
+    return registros.map((registro) => this.convertirPedido(registro));
   }
 
   async buscarPedido(pedidoId: number): Promise<Pedido | null> {
