@@ -6,6 +6,7 @@ import {
   IsString,
   Max,
   MaxLength,
+  Matches,
   Min,
   MinLength,
 } from 'class-validator';
@@ -38,6 +39,15 @@ export class CrearProductoDto {
   @MinLength(1)
   @MaxLength(80)
   categoria?: string;
+
+  @ApiPropertyOptional({ example: '/imagenes/productos/bistec-res.jpg' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  @Matches(
+    /^\/imagenes\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i,
+  )
+  imagen?: string;
   @ApiProperty({ enum: ['kg', 'pieza', 'caja'] })
   @IsEnum({ kg: 'kg', pieza: 'pieza', caja: 'caja' })
   unidadMedida!: 'kg' | 'pieza' | 'caja';

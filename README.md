@@ -1,8 +1,8 @@
-# Distribuidora de perecederos
+# Distribuidora de productos perecederos
 
 ## Objetivo
 
-En este proyecto se desarrolló un servicio para administrar una distribuidora de carnes que abastece a restaurantes. Para ello, se organizó el inventario por lotes y se implementó el surtido según la fecha de caducidad, con el fin de reducir las pérdidas de mercancía.
+En este proyecto se desarrolló un servicio para administrar una distribuidora de alimentos perecederos que abastece a restaurantes. Para ello, se organizó el inventario por lotes y se implementó el surtido según la fecha de caducidad, con el fin de reducir las pérdidas de mercancía.
 
 También se agregó persistencia en MySQL, validación de datos, autenticación mediante JWT y permisos según el rol del usuario. El avance del servicio se encuentra en la rama `feat-servicio`.
 
@@ -112,7 +112,7 @@ El proyecto se verificó con Node.js 26.8.1 y MySQL Server 8.0.41. Las versiones
 ```powershell
 git clone https://github.com/Javityan2/Distribuidora-Perecederos.git
 cd Distribuidora-Perecederos
-git switch feat-servicio
+git switch feat-storefront
 cd distribuidora-app
 npm ci
 Copy-Item .env.example .env
@@ -174,7 +174,7 @@ npm run test:e2e -- --runInBand
 
 Las pruebas unitarias cubren las reglas, la precisión decimal, el hash, los identificadores y el uso de los mismos servicios con repositorios en memoria. La prueba HTTP básica utiliza un módulo aislado.
 
-La integración MySQL crea una base temporal separada, aplica las migraciones de inventario, seguridad, categoría y confirmación y prueba registro, login, permisos, propiedad de pedidos, surtido FEFO, mermas, rollback, concurrencia, metadatos, Swagger y CORS. Esa prueba requiere permisos para crear y eliminar su propia base `distribuidora_test_<timestamp>`. La base de trabajo no se modifica.
+La integración MySQL crea una base temporal separada, aplica las migraciones de inventario, seguridad, categoría, confirmación e imagen de producto y prueba registro, login, permisos, propiedad de pedidos, surtido FEFO, mermas, rollback, concurrencia, metadatos, Swagger y CORS. Esa prueba requiere permisos para crear y eliminar su propia base `distribuidora_test_<timestamp>`. La base de trabajo no se modifica.
 
 La evidencia histórica del Avance 2 se encuentra en `docs/evidencias/pruebas-avance2.json`. La prueba de la rama del portal escribe sus resultados en `docs/evidencias/pruebas-servicio-portal.json`. Las peticiones de REST Client complementan las pruebas automatizadas y utilizan las credenciales locales del seed.
 
@@ -191,3 +191,12 @@ El servicio conserva las operaciones del Avance 2 y agrega la confirmación para
 El portal consume el catálogo público y la sesión mediante el contrato HTTP del servicio.
 
 Los documentos se encuentran en [Avance 01](docs/entregas/avance-01-corregido.pdf) y [Avance 02](docs/entregas/avance-02-servicio-seguridad.pdf).
+
+## Entregables del Avance 3
+
+El portal del cliente utiliza la identidad comercial Distribuidora SALO. La entrega académica corresponde al proyecto Distribuidora de productos perecederos.
+
+- [Documento de la entrega](docs/entregas/avance-03-portal-cliente.pdf).
+- [Evidencias de los cuatro estados del catálogo](docs/evidencias/avance-03/).
+- [Video del recorrido](<docs/evidencias/avance-03/Avance 3.mp4>), con duración de 6 minutos y 4 segundos.
+- [Configuración y ejecución del portal](portal-cliente/README.md).

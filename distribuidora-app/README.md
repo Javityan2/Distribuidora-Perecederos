@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Implementar el servicio central de una distribuidora de carnes a restaurantes, con inventario por lotes, surtido FEFO, registro de mermas y control de acceso.
+Implementar el servicio central de una distribuidora de productos perecederos para negocios, con inventario por lotes, surtido FEFO, registro de mermas y control de acceso.
 
 ## Organización
 

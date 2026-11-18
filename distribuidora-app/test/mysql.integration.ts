@@ -20,6 +20,7 @@ import { AgregarPasswordHash1792709127226 } from '../src/database/migrations/179
 import { AgregarCategoriaProducto1794550000000 } from '../src/database/migrations/1794550000000-AgregarCategoriaProducto';
 import { GuardarConfirmacionPedido1794550100000 } from '../src/database/migrations/1794550100000-GuardarConfirmacionPedido';
 import { fechaLocalSonora } from '../src/productos/dominio/pedido-portal';
+import { AgregarImagenProducto1794900000000 } from '../src/database/migrations/1794900000000-AgregarImagenProducto';
 import { configurarApi } from '../src/comun/configurar-api';
 import { PasswordService } from '../src/usuarios/infraestructura/password.service';
 import { UsuarioOrmEntity } from '../src/usuarios/infraestructura/usuario.orm-entity';
@@ -62,13 +63,14 @@ async function ejecutar() {
         AgregarPasswordHash1792709127226,
         AgregarCategoriaProducto1794550000000,
         GuardarConfirmacionPedido1794550100000,
+        AgregarImagenProducto1794900000000,
       ],
       synchronize: false,
     });
     await migrador.initialize();
-    assert.equal((await migrador.runMigrations()).length, 4);
+    assert.equal((await migrador.runMigrations()).length, 5);
     assert.equal((await migrador.runMigrations()).length, 0);
-    ok('Cuatro migraciones desde cero; segunda ejecución sin cambios');
+    ok('Cinco migraciones desde cero; segunda ejecución sin cambios');
     process.env.DB_DATABASE = nombre;
     // La configuración del módulo utiliza la base temporal seleccionada.
     const { AppModule } =
@@ -262,6 +264,7 @@ async function ejecutar() {
       'POST',
       {
         nombre: 'Res test',
+        imagen: '/imagenes/productos/bistec-res.jpg',
         presentacion: 'Granel',
         unidadMedida: 'kg',
         precioBase: 180,
@@ -271,6 +274,9 @@ async function ejecutar() {
     );
     assert.equal(prod.status, 201);
     const producto = prod.body.data;
+    assert.equal(producto.imagen, '/imagenes/productos/bistec-res.jpg');
+    const conImagen = await llamada<Producto>('/productos/' + producto.id);
+    assert.equal(conImagen.body.data.imagen, producto.imagen);
     assert.equal(prod.headers.get('location'), `/productos/${producto.id}`);
     const pollo = await llamada<Producto>(
       '/productos',

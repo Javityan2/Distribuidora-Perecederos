@@ -1,12 +1,12 @@
 # Portal del cliente
 
-El portal se desarrolló con React, TypeScript y Vite. Se ejecuta como una aplicación independiente que consulta por HTTP el catálogo, la sesión y los pedidos del servicio de la distribuidora.
+El portal de Distribuidora SALO se desarrolló con React, TypeScript y Vite. Se ejecuta como una aplicación independiente que consulta por HTTP el catálogo, la sesión y los pedidos del servicio de la distribuidora.
 
 La aplicación se organiza en `catalogo`, `pedidos`, `sesion`, `api` y `comun`. El cliente HTTP agrega la credencial de sesión, interpreta el sobre de respuesta y muestra un aviso cuando la sesión termina. Los tipos del contrato se importan del servicio durante la compilación.
 
 ## Configuración local
 
-El servicio NestJS se ejecuta desde `distribuidora-app`, con MySQL y las migraciones aplicadas. La preparación del servicio se describe en el [README del proyecto](../README.md).
+El portal y el servicio de esta entrega están en la rama `feat-storefront`. El servicio NestJS se ejecuta desde `distribuidora-app`, con MySQL y las migraciones aplicadas. La preparación del servicio se describe en el [README del proyecto](../README.md).
 
 El portal se instala y se ejecuta desde `portal-cliente`:
 
@@ -33,3 +33,13 @@ Zustand conserva el borrador mientras se navega por el portal. El resumen consul
 El historial muestra los pedidos propios, sus importes y su estado. Al repetir un pedido, sus cantidades pasan a un borrador que puede revisarse con la disponibilidad actual.
 
 El [documento del Avance 3](../docs/entregas/avance-03-portal-cliente.pdf) contiene el mapa de pantallas, los casos de uso y las cuatro capturas del catálogo.
+
+## Identidad visual
+
+El portal utiliza la marca Distribuidora SALO, con el símbolo original y una paleta verde con fondos neutros. Las fotografías aportadas se utilizan en la cabecera y en los productos históricos de res. Los nuevos productos utilizan imágenes de referencia individuales. El pedido organiza los renglones y el resumen en dos columnas en computadora y en una columna en teléfono.
+
+## Productos de prueba
+
+El comando `npm run seed:catalogo`, ejecutado en `distribuidora-app` después de las migraciones, prepara productos de Carnes y pescados, Lácteos y huevos, Frutas y verduras y Productos procesados y congelados. Cada producto tiene su fotografía, un precio de ejemplo y dos lotes iniciales de 10 kg, piezas o cajas, según la unidad de venta, con caducidad a 7 y 14 días desde su creación. La segunda ejecución reconoce los productos y lotes existentes.
+
+La ruta de imagen se guarda con el producto y se incluye en la respuesta del catálogo y del detalle. Los [créditos de las fotografías](public/imagenes/productos/CREDITOS.md) registran su procedencia.

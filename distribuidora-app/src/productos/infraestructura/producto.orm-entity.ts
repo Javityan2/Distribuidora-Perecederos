@@ -14,6 +14,9 @@ export class ProductoOrmEntity {
   @Column({ type: 'varchar', length: 80, default: 'Sin categoría' })
   categoria!: string;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  imagen!: string | null;
+
   @Column({
     name: 'unidad_medida',
     type: 'enum',

@@ -22,6 +22,7 @@
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
     "seed": "ts-node src/database/seed.ts",
+    "seed:catalogo": "ts-node src/database/seed-catalogo.ts",
     "test:mysql": "ts-node test/mysql.integration.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

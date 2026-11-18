@@ -9,6 +9,7 @@ export interface Producto {
   precioBase: number;
   stockMinimo: number;
   categoria?: string;
+  imagen?: string;
 }
 
 // Cada entrada de mercancía debe generar un lote.

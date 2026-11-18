@@ -1,9 +1,9 @@
 {
-  "fecha": "2026-11-14T06:50:21.713Z",
+  "fecha": "2026-11-17T17:49:29.359Z",
   "base": "temporal aislada, eliminada al terminar",
   "resultados": [
     {
-      "caso": "Cuatro migraciones desde cero; segunda ejecución sin cambios",
+      "caso": "Cinco migraciones desde cero; segunda ejecución sin cambios",
       "resultado": "OK"
     },
     {

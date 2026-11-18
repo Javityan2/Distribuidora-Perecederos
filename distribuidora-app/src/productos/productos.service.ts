@@ -61,6 +61,7 @@ export class ProductosService {
       unidadMedida: producto.unidadMedida,
       precioBase: producto.precioBase,
       categoria: producto.categoria ?? 'Sin categoría',
+      ...(producto.imagen ? { imagen: producto.imagen } : {}),
       cantidadDisponible,
       frescuraHasta:
         cantidadDisponible > 0 ? lotes[0].fechaCaducidad.toISOString() : null,

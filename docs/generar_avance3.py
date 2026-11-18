@@ -5,13 +5,13 @@ from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, S
 
 DOCS = Path(__file__).resolve().parent
 RAMA = 'https://github.com/Javityan2/Distribuidora-Perecederos/tree/feat-storefront'
-VINO = colors.HexColor('#742b35')
-FONDO = colors.HexColor('#f7ede7')
+VERDE = colors.HexColor('#255746')
+FONDO = colors.HexColor('#edf3e9')
 styles = getSampleStyleSheet()
 styles['Normal'].fontSize = 10
 styles['Normal'].leading = 14
 styles['Normal'].spaceAfter = 8
-styles['Heading1'].textColor = VINO
+styles['Heading1'].textColor = VERDE
 
 def p(texto, estilo='Normal'):
     return Paragraph(texto, styles[estilo])
@@ -24,7 +24,7 @@ def portada(canvas, doc):
         (578, 'ID', '00000164512'),
         (526, 'Asignación', 'Avance 03 - El Portal del Cliente'),
         (474, 'Proyecto', 'Distribuidora de productos perecederos'),
-        (422, 'Fecha', '14/11/2026'),
+        (422, 'Fecha', '17/11/2026'),
         (370, 'Materia', 'Optativa II (Frontend web: Temas Emergentes)'),
         (318, 'Profesor', 'Carlos Alberto Ruiz Castrejón'),
     ]:
@@ -33,7 +33,7 @@ def portada(canvas, doc):
         canvas.setFont('Helvetica', 12)
         canvas.drawString(70, y - 17, dato)
     canvas.setFont('Helvetica', 10)
-    canvas.setFillColor(VINO)
+    canvas.setFillColor(VERDE)
     canvas.drawString(70, 250, RAMA)
     canvas.linkURL(RAMA, (70, 248, 70 + canvas.stringWidth(RAMA, 'Helvetica', 10), 263))
     canvas.drawImage(str(imagenes / 'potros-itson.png'), 18, 12, 112, 44, mask='auto')
@@ -43,8 +43,8 @@ def portada(canvas, doc):
 
 def pie(canvas, doc):
     canvas.setFont('Helvetica', 9)
-    canvas.setFillColor(VINO)
-    canvas.drawString(48, 28, 'Distribuidora de perecederos | Avance 03')
+    canvas.setFillColor(VERDE)
+    canvas.drawString(48, 28, 'Distribuidora SALO | Avance 03')
     canvas.drawRightString(547, 28, str(doc.page - 1))
 
 def tabla(filas, anchos):
@@ -60,12 +60,12 @@ def tabla(filas, anchos):
 contenido = [
     Spacer(1, 700), PageBreak(),
     p('Mapa de pantallas', 'Heading1'),
-    p('El portal permite a los restaurantes consultar la existencia de carnes, preparar un pedido y revisar su seguimiento. React se ejecuta por separado del servicio NestJS y utiliza su contrato HTTP.'),
+    p('El portal de Distribuidora SALO permite consultar alimentos perecederos, preparar pedidos y revisar su seguimiento. El catálogo se organiza en Carnes y pescados, Lácteos y huevos, Frutas y verduras y Productos procesados y congelados. React se ejecuta por separado del servicio NestJS y utiliza su contrato HTTP.'),
     tabla([
         ['<b>Pantalla y ruta</b>', '<b>Navegación</b>'],
         ['Catálogo · /', 'Abre el detalle de un producto. La búsqueda y la categoría quedan en la dirección.'],
         ['Producto · /productos/:id', 'Agrega una cantidad al pedido y permite volver al catálogo.'],
-        ['Mi pedido · /pedido', 'Muestra cantidades, subtotales y fecha. Tras confirmar abre el pedido registrado.'],
+        ['Mi pedido · /pedido', 'Muestra productos, cantidades, subtotales y resumen con fecha. Tras confirmar abre el pedido registrado.'],
         ['Inicio de sesión · /entrar', 'Regresa al destino solicitado cuando se autentica la cuenta.'],
         ['Registro · /registro', 'Envía al inicio de sesión y conserva el destino.'],
         ['Mi cuenta · /perfil', 'Muestra los datos del negocio asociado a la sesión.'],
@@ -78,7 +78,7 @@ contenido = [
     p('Casos de uso del catálogo', 'Heading1'),
     tabla([
         ['<b>Caso oficial</b>', '<b>Pantalla y resultado</b>'],
-        ['Explorar el catálogo con existencia real', 'Catálogo. Busca por nombre y filtra por categoría. Muestra productos con existencia vigente por encima del mínimo y libre de reservas.'],
+        ['Explorar el catálogo con existencia real', 'Catálogo. Busca por nombre y filtra por las cuatro categorías. Las tarjetas muestran fotografía, presentación, precio y existencia vigente libre de reservas, por encima del mínimo.'],
         ['Ver el detalle de un producto', 'Producto. Presentación, unidad, precio, cantidad y fecha de frescura del primer lote disponible según FEFO.'],
         ['Armar el pedido', 'Producto y Mi pedido. Agrega, modifica o retira cantidades. Presenta subtotales y valida contra la existencia consultada.'],
         ['Confirmar el pedido', 'Mi pedido. Valida la fecha. El servidor vuelve a validar existencias, reserva el producto y devuelve un número de pedido recibido.'],
@@ -89,21 +89,21 @@ contenido = [
     p('Pedidos anteriores', 'Heading2'),
     p('Los pedidos creados antes de la confirmación del portal conservan fecha y estado. La repetición está disponible para pedidos con renglones guardados, porque los registros anteriores no contienen las cantidades solicitadas.'),
     p('Evidencia', 'Heading2'),
-    p('Las siguientes páginas muestran los cuatro estados del catálogo en Edge. Se controlaron las respuestas HTTP para reproducir la espera, los resultados, la lista vacía y una conexión rechazada. La integración del servicio con MySQL se verificó por separado.'),
+    p('Las cuatro capturas muestran la versión de Distribuidora SALO con el catálogo ampliado. Se tomaron en Brave, con el portal conectado al servicio NestJS y a MySQL. La carga se observó al limitar la red a 3G. La captura con información muestra productos, fotografías y existencias. El estado vacío corresponde a la búsqueda «platan», sin coincidencias. El error de conexión se obtuvo al detener NestJS y muestra la opción Reintentar.'),
 ]
 for titulo, archivo in [
     ('Cargando', '01-cargando.png'),
     ('Con información', '02-con-informacion.png'),
-    ('Catálogo vacío', '03-vacio.png'),
+    ('Lista vacía por búsqueda sin coincidencias', '03-vacio.png'),
     ('Error de conexión', '04-error.png'),
 ]:
-    if titulo in ('Cargando', 'Catálogo vacío'):
-        contenido.append(PageBreak())
-    contenido.extend([p(titulo, 'Heading2'), Image(str(DOCS / 'evidencias' / 'avance-03' / archivo), 475, 330)])
+    contenido.append(PageBreak())
+    captura = Image(str(DOCS / 'evidencias' / 'avance-03' / archivo), 495, 600, kind='proportional')
+    contenido.extend([p(titulo, 'Heading2'), captura])
 
 SimpleDocTemplate(
     str(DOCS / 'entregas' / 'avance-03-portal-cliente.pdf'),
     pagesize=(595.28, 841.89), leftMargin=48, rightMargin=48,
-    topMargin=48, bottomMargin=48, title='Avance 03 - El Portal del Cliente',
+    topMargin=48, bottomMargin=48, title='Avance 03 - Distribuidora de productos perecederos',
     author='Francisco Javier Sánchez López',
 ).build(contenido, onFirstPage=portada, onLaterPages=pie)

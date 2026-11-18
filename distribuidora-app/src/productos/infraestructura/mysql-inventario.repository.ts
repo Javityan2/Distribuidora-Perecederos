@@ -36,6 +36,7 @@ export class MysqlInventarioRepository
       nombre: registro.nombre,
       presentacion: registro.presentacion,
       categoria: registro.categoria,
+      ...(registro.imagen ? { imagen: registro.imagen } : {}),
       unidadMedida: registro.unidadMedida,
       precioBase: Number(registro.precioBase),
       stockMinimo: Number(registro.stockMinimo),
