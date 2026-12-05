@@ -1,5 +1,37 @@
 import { ErrorDeDominio } from '../../dominio/error-de-dominio';
 
+export class PrevisionSurtidoDesactualizadaError extends ErrorDeDominio {
+  constructor() {
+    super(
+      'Los lotes o cantidades cambiaron. Consulta y revisa nuevamente la propuesta de surtido antes de confirmar',
+    );
+  }
+}
+
+export class ProductoInactivoError extends ErrorDeDominio {
+  constructor() {
+    super(
+      'El producto está desactivado y no admite nuevos pedidos ni ingresos',
+    );
+  }
+}
+
+export class UnidadProductoInvalidaError extends ErrorDeDominio {
+  constructor() {
+    super(
+      'La unidad de medida no puede cambiar después de registrar lotes o pedidos',
+    );
+  }
+}
+
+export class CostoInvalidoError extends ErrorDeDominio {
+  constructor() {
+    super(
+      'El costo unitario debe ser finito, no negativo y tener hasta dos decimales',
+    );
+  }
+}
+
 export class ProductoNoEncontradoError extends ErrorDeDominio {
   constructor(productoId: number) {
     super(`No existe el producto ${productoId}`);
@@ -81,5 +113,11 @@ export class EstadoPedidoInvalidoError extends ErrorDeDominio {
 export class FechaInvalidaError extends ErrorDeDominio {
   constructor() {
     super('Las fechas deben ser válidas y la caducidad posterior al ingreso');
+  }
+}
+
+export class MermaNoEncontradaError extends ErrorDeDominio {
+  constructor(id: number) {
+    super('No existe la merma ' + id);
   }
 }

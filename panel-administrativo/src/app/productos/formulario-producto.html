@@ -1,0 +1,171 @@
+<a class="volver" routerLink="/productos">← Productos</a>
+<div class="titulo-pagina">
+  <div>
+    <p class="sobre-titulo">CATÁLOGO</p>
+    <h1>{{esNuevo ? 'Nuevo producto' : 'Editar producto'}}</h1>
+    <p class="tenue">
+      Datos de venta y clasificación. Las existencias se registran por lote.
+    </p>
+  </div>
+</div>
+@if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando producto…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  (reintentar)="cargar()"
+/>} @else { @if(error()){
+<p class="aviso error" role="alert">{{error()}}</p>
+}
+<form
+  class="panel formulario"
+  [formGroup]="formulario"
+  (ngSubmit)="guardar()"
+  novalidate
+  [attr.aria-busy]="guardando()"
+>
+  <fieldset [disabled]="guardando()">
+    <legend class="solo-lectores">Datos del producto</legend>
+    <div class="rejilla-formulario">
+      <div>
+        <label for="nombre">Nombre</label
+        ><input
+          id="nombre"
+          formControlName="nombre"
+          maxlength="120"
+          [attr.aria-invalid]="invalido('nombre')"
+          aria-describedby="error-nombre"
+        /><app-error-campo
+          [control]="formulario.controls.nombre"
+          identificador="error-nombre"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="presentacion">Presentación</label
+        ><input
+          id="presentacion"
+          formControlName="presentacion"
+          maxlength="100"
+          placeholder="A granel, caja de 12 piezas…"
+          [attr.aria-invalid]="invalido('presentacion')"
+          aria-describedby="error-presentacion"
+        /><app-error-campo
+          [control]="formulario.controls.presentacion"
+          identificador="error-presentacion"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="categoria">Categoría</label
+        ><select
+          id="categoria"
+          formControlName="categoria"
+          [attr.aria-invalid]="invalido('categoria')"
+          aria-describedby="error-categoria"
+        >
+          <option value="">Seleccionar categoría</option>
+          @for(c of categorias;track c){
+          <option [value]="c">{{c}}</option>
+          }</select
+        ><app-error-campo
+          [control]="formulario.controls.categoria"
+          identificador="error-categoria"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="unidadMedida">Unidad de venta</label
+        ><select
+          id="unidadMedida"
+          formControlName="unidadMedida"
+          [attr.aria-invalid]="invalido('unidadMedida')"
+          aria-describedby="error-unidad nota-unidad"
+        >
+          <option value="kg">Kilogramo (kg)</option>
+          <option value="pieza">Pieza</option>
+          <option value="caja">Caja</option></select
+        ><app-error-campo
+          [control]="formulario.controls.unidadMedida"
+          identificador="error-unidad"
+          [enviado]="enviado()"
+        />
+        <p id="nota-unidad" class="ayuda">
+          La unidad se conserva después de registrar lotes o pedidos.
+        </p>
+      </div>
+      <div>
+        <label for="precioBase">Precio de venta por unidad (MXN)</label
+        ><input
+          id="precioBase"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          formControlName="precioBase"
+          [attr.aria-invalid]="invalido('precioBase')"
+          aria-describedby="error-precio"
+        /><app-error-campo
+          [control]="formulario.controls.precioBase"
+          identificador="error-precio"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="stockMinimo">Stock mínimo</label
+        ><input
+          id="stockMinimo"
+          type="number"
+          min="0"
+          max="999999999.999"
+          step="0.001"
+          formControlName="stockMinimo"
+          [attr.aria-invalid]="invalido('stockMinimo')"
+          aria-describedby="error-minimo nota-minimo"
+        /><app-error-campo
+          [control]="formulario.controls.stockMinimo"
+          identificador="error-minimo"
+          [enviado]="enviado()"
+        />
+        <p id="nota-minimo" class="ayuda">
+          Cantidad que debe conservarse en la unidad de venta elegida.
+        </p>
+      </div>
+      <div class="fila-completa">
+        <label for="imagen">Imagen de referencia (opcional)</label
+        ><select
+          id="imagen"
+          formControlName="imagen"
+          (change)="imagenFallida.set(false)"
+          [attr.aria-invalid]="invalido('imagen')"
+          aria-describedby="error-imagen"
+        >
+          <option value="">Sin imagen</option>
+          @if(imagenPersonalizada;as actual){
+          <option [value]="actual">Conservar imagen actual</option>
+          }@for(im of imagenes;track im.valor){
+          <option [value]="im.valor">{{im.nombre}}</option>
+          }</select
+        ><app-error-campo
+          [control]="formulario.controls.imagen"
+          identificador="error-imagen"
+          [enviado]="enviado()"
+        />@if(imagenActual() && !imagenFallida()){<img
+          class="imagen-previa"
+          [src]="configuracion.portalUrl+imagenActual()"
+          alt="Vista previa de la imagen de referencia"
+          (error)="imagenFallida.set(true)"
+        />}
+      </div>
+    </div>
+    <div class="pie-formulario">
+      <a
+        class="boton secundario"
+        [routerLink]="esNuevo ? ['/productos'] : ['/productos',id()]"
+        >Cancelar</a
+      ><button class="boton" type="submit" [disabled]="guardando()">
+        {{guardando() ? 'Guardando…' : 'Guardar producto'}}
+      </button>
+    </div>
+  </fieldset>
+</form>
+}

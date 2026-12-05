@@ -1,0 +1,86 @@
+@if (sesion.usuario(); as usuario) {
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="estructura">
+  <aside class="lateral">
+    <a
+      class="marca-enlace"
+      routerLink="/tablero"
+      aria-label="SALO, inicio del panel"
+      ><app-marca
+    /></a>
+    <p class="menu-etiqueta">ADMINISTRACIÓN</p>
+    <nav aria-label="Navegación del panel">
+      <a
+        routerLink="/tablero"
+        routerLinkActive="seleccionado"
+        ariaCurrentWhenActive="page"
+        ><span aria-hidden="true">▦</span> Resumen del almacén</a
+      >
+      <a
+        routerLink="/productos"
+        routerLinkActive="seleccionado"
+        ariaCurrentWhenActive="page"
+        ><span aria-hidden="true">◫</span> Productos</a
+      >
+      <a
+        routerLink="/lotes"
+        routerLinkActive="seleccionado"
+        ariaCurrentWhenActive="page"
+        ><span aria-hidden="true">▤</span> Lotes y caducidades</a
+      >
+      <a
+        routerLink="/mermas"
+        routerLinkActive="seleccionado"
+        ariaCurrentWhenActive="page"
+        ><span aria-hidden="true">◷</span> Mermas</a
+      >
+      <a
+        routerLink="/pedidos"
+        routerLinkActive="seleccionado"
+        ariaCurrentWhenActive="page"
+        ><span aria-hidden="true">▥</span> Pedidos</a
+      >
+    </nav>
+    <div class="lateral-pie">
+      <p>Portal del cliente</p>
+      <a [href]="configuracion.portalUrl" target="_blank" rel="noopener"
+        >Abrir catálogo ↗</a
+      >
+    </div>
+  </aside>
+  <div class="principal">
+    <header class="barra">
+      <span class="barra-contexto">Control de operaciones</span>
+      <div class="cuenta">
+        <span class="insignia"
+          >{{ usuario.rol === 'administrador' ? 'Administrador' : 'Almacenista'
+          }}</span
+        ><span class="nombre-usuario">{{ usuario.nombre }}</span
+        ><button
+          type="button"
+          class="boton secundario pequeno"
+          (click)="sesion.cerrar()"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    </header>
+    <main id="contenido" tabindex="-1">
+      @if(avisos.mensaje()){
+      <div class="aviso aviso-global" role="status">
+        <span>{{avisos.mensaje()}}</span
+        ><button
+          type="button"
+          class="cerrar-aviso"
+          aria-label="Ocultar aviso"
+          (click)="avisos.mensaje.set('')"
+        >
+          ×
+        </button>
+      </div>
+      }<router-outlet />
+    </main>
+    <footer class="pie-panel">Distribuidora SALO · Panel del personal</footer>
+  </div>
+</div>
+}

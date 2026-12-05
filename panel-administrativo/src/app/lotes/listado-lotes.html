@@ -1,0 +1,118 @@
+<section aria-labelledby="titulo-lotes">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">INVENTARIO</p>
+      <h1 id="titulo-lotes">Lotes y caducidades</h1>
+      <p class="tenue">
+        Mercancía ordenada por caducidad. Los lotes caducados no se pueden
+        vender.
+      </p>
+    </div>
+    <div class="acciones">
+      <button
+        class="boton secundario"
+        type="button"
+        (click)="cargar()"
+        [disabled]="consulta.cargando()"
+      >
+        Actualizar</button
+      ><a class="boton" routerLink="/lotes/nuevo">Registrar lote</a>
+    </div>
+  </div>
+  @if(consulta.cargando()){
+  <div class="panel estado" role="status">Cargando lotes…</div>
+  } @else if(consulta.error()){<app-error-consulta
+    [error]="consulta.error()"
+    volver="/lotes"
+    (reintentar)="cargar()"
+  />} @else{
+  <div class="panel filtros dos-columnas">
+    <div>
+      <label for="buscar-lote">Buscar producto, proveedor o lote</label
+      ><input
+        #bus
+        id="buscar-lote"
+        type="search"
+        [value]="busqueda()"
+        (input)="busqueda.set(bus.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="filtro-lote">Existencias y caducidad</label
+      ><select
+        #est
+        id="filtro-lote"
+        [value]="estado()"
+        (change)="estado.set(est.value);pagina.set(1)"
+      >
+        <option value="todos">Todos los lotes</option>
+        <option value="con-saldo">Con saldo</option>
+        <option value="Vigente">Vigentes</option>
+        <option value="proximos">Caducan en los próximos 7 días</option>
+        <option value="Caducado">Caducados con saldo</option>
+        <option value="Ingreso futuro">Ingreso futuro</option>
+        <option value="Sin saldo">Sin saldo</option>
+      </select>
+    </div>
+  </div>
+  <div class="panel">
+    @if(filtrados().length){
+    <div class="tabla-scroll" tabindex="0" aria-label="Lotes y caducidades">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Lote</th>
+            <th scope="col">Producto y proveedor</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col" class="numero">Costo unitario</th>
+            <th scope="col" class="numero">Saldo</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(l of visibles();track l.id){
+          <tr>
+            <th scope="row"><a [routerLink]="['/lotes',l.id]">#{{l.id}}</a></th>
+            <td>
+              <a [routerLink]="['/productos',l.productoId]"
+                >{{l.nombreProducto}}</a
+              ><span class="subdato">{{l.proveedor}}</span>
+            </td>
+            <td>{{fecha(l.fechaCaducidad)}}</td>
+            <td class="numero">
+              @if(l.costoUnitario !== undefined){ {{l.costoUnitario |
+              currency:'MXN':'symbol':'1.2-2'}} }@else{<span class="tenue"
+                >Sin costo</span
+              >}
+            </td>
+            <td class="numero">
+              {{l.cantidadDisponible | number:'1.0-3'}} {{l.unidadMedida}}
+            </td>
+            <td>
+              <span
+                class="etiqueta"
+                [class.peligro]="estadoLote(l)==='Caducado'"
+                [class.correcto]="estadoLote(l)==='Vigente'"
+                [class.neutro]="estadoLote(l)==='Sin saldo'"
+                [class.advertencia]="estadoLote(l)==='Ingreso futuro'"
+                >{{estadoLote(l)}}</span
+              >
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginacion
+      [pagina]="paginaVista()"
+      [total]="filtrados().length"
+      (cambiar)="pagina.set($event)"
+    />} @else{
+    <p class="vacio">
+      {{consulta.datos()?.length ? 'No hay lotes que coincidan con los filtros.'
+      : 'Todavía no hay entradas de mercancía registradas.'}}
+    </p>
+    }
+  </div>
+  }
+</section>

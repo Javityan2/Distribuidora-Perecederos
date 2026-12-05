@@ -1,0 +1,65 @@
+<a class="volver" routerLink="/mermas">← Mermas</a> @if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando registro de merma…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  volver="/mermas"
+  (reintentar)="cargar()"
+/>} @else if(consulta.datos();as d){
+<section>
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">REGISTRO DE PÉRDIDA</p>
+      <h1>Merma #{{d.merma.id}}</h1>
+      <p class="tenue">{{d.producto.nombre}} · Lote #{{d.lote.id}}</p>
+    </div>
+    <a class="boton secundario" [routerLink]="['/lotes',d.lote.id]"
+      >Ver saldo del lote</a
+    >
+  </div>
+  <div class="panel ficha-producto">
+    <dl class="datos-ficha">
+      <div>
+        <dt>Fecha del registro</dt>
+        <dd>{{fecha(d.merma.fecha)}}</dd>
+      </div>
+      <div>
+        <dt>Motivo</dt>
+        <dd class="capitalizar">{{d.merma.motivo}}</dd>
+      </div>
+      <div>
+        <dt>Cantidad descontada</dt>
+        <dd>{{d.merma.cantidad|number:'1.0-3'}} {{d.producto.unidadMedida}}</dd>
+      </div>
+      <div>
+        <dt>Costo de compra por {{d.producto.unidadMedida}}</dt>
+        <dd>
+          @if(d.lote.costoUnitario !== undefined){
+          {{d.lote.costoUnitario|currency:'MXN':'symbol':'1.2-2'}} }@else{Sin
+          costo registrado}
+        </dd>
+      </div>
+      <div>
+        <dt>Valor de la pérdida</dt>
+        <dd>
+          @if(d.valor !== null){ {{d.valor|currency:'MXN':'symbol':'1.2-2'}}
+          }@else{No disponible}
+        </dd>
+      </div>
+      <div>
+        <dt>Proveedor</dt>
+        <dd>{{d.lote.proveedor}}</dd>
+      </div>
+    </dl>
+  </div>
+  @if(d.valor===null){
+  <p class="aviso advertencia">
+    El lote no conserva un costo de compra. Esta pérdida se identifica como un
+    registro sin valoración monetaria.
+  </p>
+  }
+  <p class="nota">
+    La merma conserva su registro histórico. El saldo actual puede incluir otros
+    movimientos posteriores.
+  </p>
+</section>
+}

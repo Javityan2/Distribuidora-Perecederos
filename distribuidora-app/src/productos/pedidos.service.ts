@@ -40,4 +40,9 @@ export class PedidosService {
       throw new ForbiddenException('El pedido pertenece a otro cliente');
     return pedido;
   }
+
+  async consultarSurtidos(id: number, usuario: Usuario) {
+    await this.buscar(id, usuario);
+    return this.catalogo.listarSurtidosPedido(id);
+  }
 }

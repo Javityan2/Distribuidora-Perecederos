@@ -1,0 +1,154 @@
+<section aria-labelledby="titulo-pedidos">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">VENTAS Y DISTRIBUCIÓN</p>
+      <h1 id="titulo-pedidos">Pedidos</h1>
+      <p class="tenue">Seguimiento de solicitudes, surtido y reparto.</p>
+    </div>
+    <button
+      class="boton secundario"
+      type="button"
+      (click)="cargar()"
+      [disabled]="consulta.cargando()"
+    >
+      Actualizar
+    </button>
+  </div>
+  @if(consulta.cargando()){
+  <div class="panel estado" role="status">Cargando pedidos…</div>
+  } @else if(consulta.error()){<app-error-consulta
+    [error]="consulta.error()"
+    volver="/pedidos"
+    (reintentar)="cargar()"
+  />} @else{
+  <div class="panel filtros">
+    <div>
+      <label for="buscar-pedido">Buscar pedido o cliente</label
+      ><input
+        #bus
+        id="buscar-pedido"
+        type="search"
+        [value]="busqueda()"
+        (input)="busqueda.set(bus.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="estado-pedido">Estado</label
+      ><select
+        #est
+        id="estado-pedido"
+        [value]="estado()"
+        (change)="estado.set(est.value);pagina.set(1)"
+      >
+        <option value="">Todos</option>
+        <option value="recibido">Recibido</option>
+        <option value="surtido">Surtido</option>
+        <option value="en ruta">En ruta</option>
+        <option value="entregado">Entregado</option>
+      </select>
+    </div>
+    <div>
+      <label for="cliente-pedido">Cliente</label
+      ><select
+        #cli
+        id="cliente-pedido"
+        [value]="cliente()"
+        (change)="cliente.set(cli.value);pagina.set(1)"
+      >
+        <option value="">Todos</option>
+        @for(c of consulta.datos()?.clientes;track c.id){
+        <option [value]="c.id">{{c.nombre}} · {{c.correo}}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="desde-pedido">Desde</label
+      ><input
+        #ini
+        id="desde-pedido"
+        type="date"
+        [value]="desde()"
+        (input)="desde.set(ini.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="hasta-pedido">Hasta</label
+      ><input
+        #fin
+        id="hasta-pedido"
+        type="date"
+        [value]="hasta()"
+        (input)="hasta.set(fin.value);pagina.set(1)"
+        [attr.aria-invalid]="rangoInvalido()"
+        aria-describedby="error-fechas-pedido"
+      />@if(rangoInvalido()){
+      <p class="error-campo" id="error-fechas-pedido" role="alert">
+        La fecha final debe ser igual o posterior a la inicial.
+      </p>
+      }
+    </div>
+  </div>
+  <div class="panel">
+    @if(filtrados().length){
+    <div class="tabla-scroll" tabindex="0" aria-label="Pedidos del negocio">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Pedido</th>
+            <th scope="col">Cliente</th>
+            <th scope="col">Registro</th>
+            <th scope="col">Entrega solicitada</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="numero">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(p of visibles();track p.id){
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/pedidos',p.id]">#{{p.id}}</a>
+            </th>
+            <td>
+              {{clientes().get(p.clienteId)?.nombre || 'Cliente
+              #'+p.clienteId}}<span class="subdato"
+                >{{clientes().get(p.clienteId)?.correo}}</span
+              >
+            </td>
+            <td>{{fecha(p.fecha)}}</td>
+            <td>
+              {{p.confirmacion ? entrega(p.confirmacion.fechaEntrega) : 'No
+              registrada'}}
+            </td>
+            <td>
+              <span
+                class="etiqueta capitalizar"
+                [class.advertencia]="p.estado==='recibido'"
+                [class.correcto]="p.estado==='entregado'"
+                [class.neutro]="p.estado==='surtido'||p.estado==='en ruta'"
+                >{{p.estado}}</span
+              >
+            </td>
+            <td class="numero">
+              @if(p.confirmacion){
+              {{p.confirmacion.totalCentavos/100|currency:'MXN':'symbol':'1.2-2'}}
+              }@else{<span class="tenue">Sin importe histórico</span>}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginacion
+      [pagina]="paginaVista()"
+      [total]="filtrados().length"
+      (cambiar)="pagina.set($event)"
+    />} @else{
+    <p class="vacio">
+      {{rangoInvalido() ? 'Corrige el intervalo de fechas para consultar los
+      pedidos.' : consulta.datos()?.pedidos?.length ? 'No hay pedidos que
+      coincidan con los filtros.' : 'Todavía no hay pedidos registrados.'}}
+    </p>
+    }
+  </div>
+  }
+</section>

@@ -1,0 +1,242 @@
+<section aria-labelledby="titulo-tablero" [attr.aria-busy]="cargando()">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">OPERACIÓN DIARIA</p>
+      <h1 id="titulo-tablero">Resumen del almacén</h1>
+      <p class="tenue">
+        Existencias, pérdidas y pedidos para organizar la jornada.
+      </p>
+    </div>
+    <button
+      class="boton secundario"
+      type="button"
+      (click)="cargar()"
+      [disabled]="cargando()"
+    >
+      Actualizar datos
+    </button>
+  </div>
+  @if (cargando()) {
+  <div class="panel estado" role="status">
+    <span class="girando" aria-hidden="true"></span> Cargando información del
+    almacén…
+  </div>
+  } @else if (error()) {
+  <div class="panel estado">
+    <p class="aviso error" role="alert">{{ error() }}</p>
+    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+  </div>
+  } @else if (datos(); as d) {
+  <p class="actualizado">
+    Actualizado el {{ fecha(d.calculadoEn, true) }} · Horario de Sonora
+  </p>
+  <div class="indicadores" aria-label="Indicadores principales">
+    <article class="indicador">
+      <p>Productos bajo el mínimo</p>
+      <strong>{{ d.productosBajoMinimo.length }}</strong
+      ><span>Existencia vigente en almacén</span>
+    </article>
+    <article class="indicador">
+      <p>Lotes por caducar</p>
+      <strong>{{ d.lotesPorCaducar.length }}</strong
+      ><span>Hasta el {{ fecha(d.finSemana) }}</span>
+    </article>
+    <article class="indicador">
+      <p>Merma de {{ periodo(d.mermaMes.periodo) }}</p>
+      <strong class="importe"
+        >{{ d.mermaMes.valorConocido | currency:'MXN':'symbol':'1.2-2'
+        }}</strong
+      ><span
+        >{{ d.mermaMes.registros }} {{ d.mermaMes.registros === 1 ? 'registro' :
+        'registros' }} · Valor con costo conocido</span
+      >
+    </article>
+    <article class="indicador">
+      <p>Pedidos pendientes</p>
+      <strong>{{ d.pedidosPendientes }}</strong
+      ><span>Recibidos y pendientes de surtir</span>
+    </article>
+  </div>
+  @if (d.mermaMes.registrosSinCosto > 0) {
+  <p class="aviso advertencia" role="status">
+    Registros de merma sin costo de compra: {{ d.mermaMes.registrosSinCosto }}.
+    Estas pérdidas no están incluidas en el importe mensual.
+  </p>
+  }
+  <div class="rejilla-tablero">
+    <section class="panel" aria-labelledby="titulo-minimos">
+      <div class="panel-cabecera">
+        <div>
+          <h2 id="titulo-minimos">Reposición de inventario</h2>
+          <p>Productos activos por debajo de su mínimo.</p>
+        </div>
+        <span class="contador">{{ d.productosBajoMinimo.length }}</span>
+      </div>
+      @if (d.productosBajoMinimo.length) {
+      <div
+        class="tabla-scroll"
+        tabindex="0"
+        aria-label="Productos bajo el mínimo"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" class="numero">Existencia</th>
+              <th scope="col" class="numero">Mínimo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.productosBajoMinimo; track p.productoId) {
+            <tr>
+              <th scope="row">
+                {{ p.nombre }}<span class="subdato"
+                  >#{{ p.productoId }} · {{ p.unidadMedida }}</span
+                >
+              </th>
+              <td class="numero">
+                <span class="texto-alerta"
+                  >{{ p.existenciaVigente | number:'1.0-3' }}</span
+                >
+              </td>
+              <td class="numero">{{ p.stockMinimo | number:'1.0-3' }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @else {
+      <p class="vacio">No hay productos por debajo del stock mínimo.</p>
+      }
+    </section>
+    <section class="panel" aria-labelledby="titulo-ventas">
+      <div class="panel-cabecera">
+        <div>
+          <h2 id="titulo-ventas">Productos más vendidos</h2>
+          <p>Ordenados por frecuencia de pedidos surtidos.</p>
+        </div>
+      </div>
+      @if (d.productosMasVendidos.length) {
+      <div
+        class="tabla-scroll"
+        tabindex="0"
+        aria-label="Productos más vendidos"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" class="numero">Pedidos</th>
+              <th scope="col" class="numero">Cantidad</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.productosMasVendidos; track p.productoId) {
+            <tr>
+              <th scope="row">
+                {{ p.nombre }}<span class="subdato">#{{ p.productoId }}</span>
+              </th>
+              <td class="numero">{{ p.pedidos }}</td>
+              <td class="numero">
+                {{ p.cantidad | number:'1.0-3' }} {{ p.unidadMedida }}
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @else {
+      <p class="vacio">
+        Todavía no hay pedidos surtidos para calcular las ventas.
+      </p>
+      }
+    </section>
+  </div>
+  <section class="panel" id="caducidades" aria-labelledby="titulo-caducidades">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-caducidades">Lotes que caducan esta semana</h2>
+        <p>Mercancía con saldo, ordenada por fecha de caducidad.</p>
+      </div>
+      <span class="contador">{{ d.lotesPorCaducar.length }}</span>
+    </div>
+    @if (d.lotesPorCaducar.length) {
+    <div class="tabla-scroll" tabindex="0" aria-label="Lotes por caducar">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Lote</th>
+            <th scope="col">Producto</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col" class="numero">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of d.lotesPorCaducar; track l.id) {
+          <tr>
+            <th scope="row">#{{ l.id }}</th>
+            <td>{{ l.nombreProducto }}</td>
+            <td>{{ l.proveedor }}</td>
+            <td>
+              <span class="etiqueta advertencia"
+                >{{ fecha(l.fechaCaducidad, true) }}</span
+              >
+            </td>
+            <td class="numero">
+              {{ l.cantidadDisponible | number:'1.0-3' }} {{ l.unidadMedida }}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <p class="vacio">No hay lotes con saldo que caduquen de aquí al domingo.</p>
+    }
+  </section>
+  <section class="panel" aria-labelledby="titulo-caducados">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-caducados">Lotes caducados con saldo</h2>
+        <p>Esta mercancía está excluida de la venta y del surtido.</p>
+      </div>
+      <span class="contador peligro">{{ d.lotesCaducados.length }}</span>
+    </div>
+    @if (d.lotesCaducados.length) {
+    <div class="tabla-scroll" tabindex="0" aria-label="Lotes caducados">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Lote</th>
+            <th scope="col">Producto</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col" class="numero">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of d.lotesCaducados; track l.id) {
+          <tr>
+            <th scope="row">#{{ l.id }}</th>
+            <td>{{ l.nombreProducto }}</td>
+            <td>{{ l.proveedor }}</td>
+            <td>
+              <span class="etiqueta peligro"
+                >{{ fecha(l.fechaCaducidad, true) }}</span
+              >
+            </td>
+            <td class="numero">
+              {{ l.cantidadDisponible | number:'1.0-3' }} {{ l.unidadMedida }}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <p class="vacio">No hay lotes caducados con saldo pendiente.</p>
+    }
+  </section>
+  }
+</section>

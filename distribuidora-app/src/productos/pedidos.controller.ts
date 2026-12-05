@@ -7,6 +7,7 @@ import { ConfirmarPedidoDto } from './dto/confirmar-pedido.dto';
 import { CambiarEstadoPedidoDto } from './dto/cambiar-estado-pedido.dto';
 import { CrearPedidoDto } from './dto/crear-pedido.dto';
 import { CrearSurtidoDto } from './dto/crear-surtido.dto';
+import { ConfirmarSurtidoDto } from './dto/confirmar-surtido.dto';
 import { Roles } from '../usuarios/roles.guard';
 import { UsuarioActual } from '../usuarios/decoradores/usuario-actual.decorator';
 import type { Usuario } from '../usuarios/dominio/entidades';
@@ -74,8 +75,32 @@ export class PedidosController {
   @ApiOperation({ summary: 'Surtir el pedido mediante rotación FEFO' })
   surtir(
     @Param('id', IdPositivoPipe) id: number,
+    @Body() datos: ConfirmarSurtidoDto,
+  ) {
+    return this.inventario.surtirPedido(id, datos.lineas, datos.prevision);
+  }
+
+  @Get(':id/surtidos')
+  @Roles('administrador', 'almacenista')
+  @ApiOperation({
+    summary: 'Consultar las cantidades y lotes utilizados en el surtido',
+  })
+  surtidos(
+    @Param('id', IdPositivoPipe) id: number,
+    @UsuarioActual() usuario: Usuario,
+  ) {
+    return this.pedidos.consultarSurtidos(id, usuario);
+  }
+
+  @Post(':id/prevision-surtido')
+  @Roles('administrador', 'almacenista')
+  @ApiOperation({
+    summary: 'Previsualizar el surtido FEFO sin modificar existencias',
+  })
+  previsualizar(
+    @Param('id', IdPositivoPipe) id: number,
     @Body() datos: CrearSurtidoDto,
   ) {
-    return this.inventario.surtirPedido(id, datos.lineas);
+    return this.inventario.previsualizarSurtido(id, datos.lineas);
   }
 }

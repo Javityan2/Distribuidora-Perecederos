@@ -1,0 +1,135 @@
+<section aria-labelledby="titulo-mermas">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">CONTROL DE PÉRDIDAS</p>
+      <h1 id="titulo-mermas">Mermas</h1>
+      <p class="tenue">
+        Pérdidas registradas por lote, motivo y costo de compra.
+      </p>
+    </div>
+    <div class="acciones">
+      <button
+        class="boton secundario"
+        type="button"
+        (click)="cargar()"
+        [disabled]="consulta.cargando()"
+      >
+        Actualizar</button
+      ><a class="boton" routerLink="/mermas/nueva">Registrar merma</a>
+    </div>
+  </div>
+  @if(consulta.cargando()){
+  <div class="panel estado" role="status">Cargando mermas…</div>
+  } @else if(consulta.error()){<app-error-consulta
+    [error]="consulta.error()"
+    volver="/mermas"
+    (reintentar)="cargar()"
+  />} @else{
+  <div class="panel filtros">
+    <div>
+      <label for="buscar-merma">Buscar producto, lote o registro</label
+      ><input
+        #bus
+        id="buscar-merma"
+        type="search"
+        [value]="busqueda()"
+        (input)="busqueda.set(bus.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="motivo-filtro">Motivo</label
+      ><select
+        #mot
+        id="motivo-filtro"
+        [value]="motivo()"
+        (change)="motivo.set(mot.value);pagina.set(1)"
+      >
+        <option value="">Todos</option>
+        <option value="caducidad">Caducidad</option>
+        <option value="daño">Daño</option>
+        <option value="faltante">Faltante</option>
+      </select>
+    </div>
+    <div>
+      <label for="desde-merma">Desde</label
+      ><input
+        #ini
+        id="desde-merma"
+        type="date"
+        [value]="desde()"
+        (input)="desde.set(ini.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="hasta-merma">Hasta</label
+      ><input
+        #fin
+        id="hasta-merma"
+        type="date"
+        [value]="hasta()"
+        (input)="hasta.set(fin.value);pagina.set(1)"
+        [attr.aria-invalid]="rangoInvalido()"
+        aria-describedby="error-fechas-merma"
+      />@if(rangoInvalido()){
+      <p id="error-fechas-merma" class="error-campo" role="alert">
+        La fecha final debe ser igual o posterior a la inicial.
+      </p>
+      }
+    </div>
+  </div>
+  <div class="panel">
+    @if(filtrados().length){
+    <div class="tabla-scroll" tabindex="0" aria-label="Registros de merma">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Registro</th>
+            <th scope="col">Producto / lote</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Motivo</th>
+            <th scope="col" class="numero">Cantidad</th>
+            <th scope="col" class="numero">Valor de compra</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(m of visibles();track m.id){
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/mermas',m.id]">#{{m.id}}</a>
+            </th>
+            <td>
+              {{m.lote?.nombreProducto || 'Producto no disponible'}}<span
+                class="subdato"
+                >Lote #{{m.loteId}}</span
+              >
+            </td>
+            <td>{{fecha(m.fecha)}}</td>
+            <td class="capitalizar">{{m.motivo}}</td>
+            <td class="numero">
+              {{m.cantidad|number:'1.0-3'}} {{m.lote?.unidadMedida}}
+            </td>
+            <td class="numero">
+              @if(m.valor !== null){ {{m.valor |
+              currency:'MXN':'symbol':'1.2-2'}} }@else{<span class="tenue"
+                >Sin costo registrado</span
+              >}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginacion
+      [pagina]="paginaVista()"
+      [total]="filtrados().length"
+      (cambiar)="pagina.set($event)"
+    />} @else{
+    <p class="vacio">
+      {{rangoInvalido() ? 'Corrige el intervalo de fechas para consultar las
+      pérdidas.' : consulta.datos()?.length ? 'No hay mermas que coincidan con
+      los filtros.' : 'Todavía no hay mermas registradas.'}}
+    </p>
+    }
+  </div>
+  }
+</section>

@@ -1,0 +1,80 @@
+<a class="volver" routerLink="/lotes">← Lotes y caducidades</a>
+@if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando lote…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  volver="/lotes"
+  (reintentar)="cargar()"
+/>} @else if(consulta.datos();as d){
+<section>
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">INGRESO DE MERCANCÍA</p>
+      <h1>Lote #{{d.lote.id}}</h1>
+      <p class="tenue">{{d.producto.nombre}} · {{d.producto.presentacion}}</p>
+    </div>
+    <a class="boton secundario" [routerLink]="['/productos',d.producto.id]"
+      >Ver producto</a
+    >
+  </div>
+  @if(d.lote.cantidadDisponible>0){
+  <p class="acciones">
+    <a class="boton" routerLink="/mermas/nueva" [queryParams]="{lote:d.lote.id}"
+      >Registrar merma de este lote</a
+    >
+  </p>
+  }
+  <div class="panel ficha-producto">
+    <dl class="datos-ficha">
+      <div>
+        <dt>Proveedor</dt>
+        <dd>{{d.lote.proveedor}}</dd>
+      </div>
+      <div>
+        <dt>Saldo físico</dt>
+        <dd>
+          {{d.lote.cantidadDisponible | number:'1.0-3'}}
+          {{d.producto.unidadMedida}}
+        </dd>
+      </div>
+      <div>
+        <dt>Costo de compra por {{d.producto.unidadMedida}}</dt>
+        <dd>
+          @if(d.lote.costoUnitario !== undefined){ {{d.lote.costoUnitario |
+          currency:'MXN':'symbol':'1.2-2'}} }@else{Sin costo registrado}
+        </dd>
+      </div>
+      <div>
+        <dt>Ingreso</dt>
+        <dd>{{fecha(d.lote.fechaIngreso)}}</dd>
+      </div>
+      <div>
+        <dt>Caducidad</dt>
+        <dd>{{fecha(d.lote.fechaCaducidad)}}</dd>
+      </div>
+      <div>
+        <dt>Estado</dt>
+        <dd>
+          <span
+            class="etiqueta"
+            [class.peligro]="estadoLote(d.lote)==='Caducado'"
+            [class.correcto]="estadoLote(d.lote)==='Vigente'"
+            [class.neutro]="estadoLote(d.lote)==='Sin saldo'"
+            >{{estadoLote(d.lote)}}</span
+          >
+        </dd>
+      </div>
+    </dl>
+  </div>
+  @if(estadoLote(d.lote)==='Caducado'){
+  <p class="aviso error">
+    Este lote está caducado. Su saldo está excluido de la disponibilidad del
+    portal y del surtido.
+  </p>
+  }
+  <p class="nota">
+    El saldo se modifica mediante surtidos y mermas. Los ingresos conservan sus
+    datos para mantener la trazabilidad del inventario.
+  </p>
+</section>
+}

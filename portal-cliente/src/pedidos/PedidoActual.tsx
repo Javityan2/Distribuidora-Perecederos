@@ -215,9 +215,16 @@ function Resumen({ productos }: { productos: ProductoPortal[] }) {
 
 export function PedidoActual() {
   const lineas = useBorrador((borrador) => borrador.lineas);
+  const { usuario } = useSesion();
   return (
     <section>
       <h1>Mi pedido</h1>
+      {!usuario && (
+        <p>
+          Puedes preparar tu pedido sin iniciar sesión. Para confirmarlo, inicia
+          sesión o registra tu negocio.
+        </p>
+      )}
       {lineas.length ? (
         <Consulta<ProductoPortal[]> ruta="/productos/disponibles">
           {(productos) => <Resumen productos={productos} />}

@@ -1,9 +1,9 @@
 {
-  "fecha": "2026-11-17T17:49:29.359Z",
+  "fecha": "2026-12-04T18:35:50.894Z",
   "base": "temporal aislada, eliminada al terminar",
   "resultados": [
     {
-      "caso": "Cinco migraciones desde cero; segunda ejecución sin cambios",
+      "caso": "Seis migraciones desde cero; segunda ejecución sin cambios",
       "resultado": "OK"
     },
     {
@@ -44,6 +44,10 @@
     },
     {
       "caso": "Confirmación, reserva, persistencia y seguimiento del pedido del portal",
+      "resultado": "OK"
+    },
+    {
+      "caso": "Administración: roles, edición, costo, vista previa FEFO, baja con historial, reactivación y tablero",
       "resultado": "OK"
     },
     {

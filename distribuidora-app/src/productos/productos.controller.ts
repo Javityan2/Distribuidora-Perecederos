@@ -1,5 +1,15 @@
 import type { Response } from 'express';
-import { Body, Controller, Get, Param, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Res,
+} from '@nestjs/common';
+import { EstadoProductoDto } from './dto/estado-producto.dto';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ProductosService } from './productos.service';
 import { CrearProductoDto } from './dto/crear-producto.dto';
@@ -55,5 +65,29 @@ export class ProductosController {
   @ApiOperation({ summary: 'Consultar los lotes de un producto' })
   listarLotes(@Param('id', IdPositivoPipe) id: number) {
     return this.productos.listarLotes(id);
+  }
+
+  @Put(':id')
+  @ApiBearerAuth()
+  @Roles('administrador')
+  @ApiOperation({
+    summary: 'Editar los datos del producto conservando su historial',
+  })
+  actualizar(
+    @Param('id', IdPositivoPipe) id: number,
+    @Body() datos: CrearProductoDto,
+  ) {
+    return this.productos.actualizar(id, datos);
+  }
+
+  @Patch(':id/estado')
+  @ApiBearerAuth()
+  @Roles('administrador')
+  @ApiOperation({ summary: 'Activar o desactivar la venta de un producto' })
+  cambiarActivo(
+    @Param('id', IdPositivoPipe) id: number,
+    @Body() datos: EstadoProductoDto,
+  ) {
+    return this.productos.cambiarActivo(id, datos.activo);
   }
 }

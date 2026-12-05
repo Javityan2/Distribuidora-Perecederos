@@ -21,6 +21,7 @@ import { AgregarCategoriaProducto1794550000000 } from '../src/database/migration
 import { GuardarConfirmacionPedido1794550100000 } from '../src/database/migrations/1794550100000-GuardarConfirmacionPedido';
 import { fechaLocalSonora } from '../src/productos/dominio/pedido-portal';
 import { AgregarImagenProducto1794900000000 } from '../src/database/migrations/1794900000000-AgregarImagenProducto';
+import { PrepararAdministracion1796400000000 } from '../src/database/migrations/1796400000000-PrepararAdministracion';
 import { configurarApi } from '../src/comun/configurar-api';
 import { PasswordService } from '../src/usuarios/infraestructura/password.service';
 import { UsuarioOrmEntity } from '../src/usuarios/infraestructura/usuario.orm-entity';
@@ -64,13 +65,14 @@ async function ejecutar() {
         AgregarCategoriaProducto1794550000000,
         GuardarConfirmacionPedido1794550100000,
         AgregarImagenProducto1794900000000,
+        PrepararAdministracion1796400000000,
       ],
       synchronize: false,
     });
     await migrador.initialize();
-    assert.equal((await migrador.runMigrations()).length, 5);
+    assert.equal((await migrador.runMigrations()).length, 6);
     assert.equal((await migrador.runMigrations()).length, 0);
-    ok('Cinco migraciones desde cero; segunda ejecución sin cambios');
+    ok('Seis migraciones desde cero; segunda ejecución sin cambios');
     process.env.DB_DATABASE = nombre;
     // La configuración del módulo utiliza la base temporal seleccionada.
     const { AppModule } =
@@ -625,6 +627,257 @@ async function ejecutar() {
     ok(
       'Confirmación, reserva, persistencia y seguimiento del pedido del portal',
     );
+    for (const ruta of [
+      '/administracion/productos',
+      '/administracion/tablero',
+      '/administracion/lotes',
+      '/administracion/clientes',
+    ]) {
+      assert.equal((await llamada(ruta)).status, 401);
+      assert.equal((await llamada(ruta, 'GET', undefined, tc)).status, 403);
+      assert.equal((await llamada(ruta, 'GET', undefined, tl)).status, 200);
+    }
+    const datosAdministrativos = {
+      nombre: 'Producto administrativo',
+      presentacion: 'A granel',
+      categoria: 'Carnes y pescados',
+      unidadMedida: 'kg',
+      precioBase: 150,
+      stockMinimo: 0,
+    };
+    const altaAdministrativa = await llamada<Producto>(
+      '/productos',
+      'POST',
+      datosAdministrativos,
+      ta,
+    );
+    assert.equal(altaAdministrativa.status, 201);
+    const idAdministrativo = altaAdministrativa.body.data.id;
+    const rutaAdministrativa = `/productos/${idAdministrativo}`;
+    assert.equal(
+      (await llamada(rutaAdministrativa, 'PUT', datosAdministrativos, tl))
+        .status,
+      403,
+    );
+    const editado = await llamada<Producto>(
+      rutaAdministrativa,
+      'PUT',
+      { ...datosAdministrativos, nombre: 'Res editada', precioBase: 160 },
+      ta,
+    );
+    assert.equal(editado.status, 200);
+    assert.equal(
+      (await llamada<Producto>(rutaAdministrativa)).body.data.nombre,
+      'Res editada',
+    );
+    assert.equal(
+      (await llamada('/productos/999999', 'PUT', datosAdministrativos, ta))
+        .status,
+      404,
+    );
+    const conCosto = await llamada<Lote>(
+      '/lotes',
+      'POST',
+      {
+        ...nuevoLote('Costo registrado', 10),
+        productoId: idAdministrativo,
+        costoUnitario: 120.25,
+      },
+      ta,
+    );
+    assert.equal(conCosto.status, 201);
+    assert.equal(conCosto.body.data.costoUnitario, 120.25);
+    assert.equal(
+      (
+        await llamada(
+          rutaAdministrativa,
+          'PUT',
+          { ...datosAdministrativos, unidadMedida: 'caja' },
+          ta,
+        )
+      ).status,
+      409,
+    );
+    const confirmadoAdmin = await llamada<Pedido>(
+      '/pedidos/confirmacion',
+      'POST',
+      {
+        fechaEntrega: fechaLocalSonora(new Date()),
+        lineas: [{ productoId: idAdministrativo, cantidad: 2 }],
+      },
+      tc,
+    );
+    assert.equal(confirmadoAdmin.status, 201);
+    const idConfirmadoAdmin = confirmadoAdmin.body.data.id;
+    const previsionAdmin = await llamada<MovimientoSurtido[]>(
+      `/pedidos/${idConfirmadoAdmin}/prevision-surtido`,
+      'POST',
+      { lineas: [] },
+      tl,
+    );
+    assert.equal(previsionAdmin.status, 201);
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idConfirmadoAdmin}/surtidos`,
+          'POST',
+          { lineas: [], prevision: [] },
+          tl,
+        )
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await llamada<Lote[]>(
+          `${rutaAdministrativa}/lotes`,
+          'GET',
+          undefined,
+          tl,
+        )
+      ).body.data[0].cantidadDisponible,
+      10,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `/pedidos/${idConfirmadoAdmin}/prevision-surtido`,
+          'POST',
+          { lineas: [] },
+          tc,
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `${rutaAdministrativa}/estado`,
+          'PATCH',
+          { activo: false },
+          tl,
+        )
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await llamada(
+          `${rutaAdministrativa}/estado`,
+          'PATCH',
+          { activo: false },
+          ta,
+        )
+      ).status,
+      200,
+    );
+    assert.equal((await llamada(rutaAdministrativa)).status, 404);
+    const noDisponibles = await llamada<Producto[]>('/productos/disponibles');
+    assert.equal(
+      noDisponibles.body.data.some((p) => p.id === idAdministrativo),
+      false,
+    );
+    assert.equal(
+      (
+        await llamada<Producto>(
+          `/administracion/productos/${idAdministrativo}`,
+          'GET',
+          undefined,
+          tl,
+        )
+      ).body.data.activo,
+      false,
+    );
+    assert.equal(
+      (
+        await llamada(
+          '/pedidos/confirmacion',
+          'POST',
+          {
+            fechaEntrega: fechaLocalSonora(new Date()),
+            lineas: [{ productoId: idAdministrativo, cantidad: 1 }],
+          },
+          tc,
+        )
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await llamada(
+          '/lotes',
+          'POST',
+          {
+            ...nuevoLote('Producto inactivo', 10),
+            productoId: idAdministrativo,
+          },
+          ta,
+        )
+      ).status,
+      409,
+    );
+    const surtidoAdmin = await llamada<MovimientoSurtido[]>(
+      `/pedidos/${idConfirmadoAdmin}/surtidos`,
+      'POST',
+      {
+        lineas: [],
+        prevision: previsionAdmin.body.data.map(({ productoId, lotes }) => ({
+          productoId,
+          lotes,
+        })),
+      },
+      tl,
+    );
+    assert.equal(surtidoAdmin.status, 201);
+    assert.equal(
+      (await llamada('/administracion/lotes/999999', 'GET', undefined, tl))
+        .status,
+      404,
+    );
+    assert.deepEqual(surtidoAdmin.body.data, previsionAdmin.body.data);
+    assert.deepEqual(
+      (
+        await llamada<MovimientoSurtido[]>(
+          `/pedidos/${idConfirmadoAdmin}/surtidos`,
+          'GET',
+          undefined,
+          tl,
+        )
+      ).body.data,
+      surtidoAdmin.body.data,
+    );
+    assert.equal(
+      (
+        await llamada(
+          '/mermas',
+          'POST',
+          { loteId: conCosto.body.data.id, cantidad: 1.25, motivo: 'daño' },
+          ta,
+        )
+      ).status,
+      201,
+    );
+    const tableroAdmin = await llamada<{
+      mermaMes: { valorConocido: string; registros: number };
+    }>('/administracion/tablero', 'GET', undefined, ta);
+    assert.equal(tableroAdmin.status, 200);
+    assert.ok(Number(tableroAdmin.body.data.mermaMes.valorConocido) >= 150.31);
+    assert.ok(tableroAdmin.body.data.mermaMes.registros >= 1);
+    assert.equal(
+      (
+        await llamada(
+          `${rutaAdministrativa}/estado`,
+          'PATCH',
+          { activo: true },
+          ta,
+        )
+      ).status,
+      200,
+    );
+    assert.equal((await llamada(rutaAdministrativa)).status, 200);
+    ok(
+      'Administración: roles, edición, costo, vista previa FEFO, baja con historial, reactivación y tablero',
+    );
     const doc = await fetch(url + '/docs-json');
     assert.equal(doc.status, 200);
     const spec = (await doc.json()) as OpenAPIObject;
@@ -639,6 +892,28 @@ async function ejecutar() {
     assert.equal(
       permitido.headers.get('access-control-allow-origin'),
       'http://localhost:4200',
+    );
+    const edicionDesdePanel = await fetch(
+      url + '/productos/' + idAdministrativo,
+      {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'http://localhost:4200',
+          'Access-Control-Request-Method': 'PUT',
+          'Access-Control-Request-Headers': 'content-type,authorization',
+        },
+      },
+    );
+    assert.equal(edicionDesdePanel.status, 204);
+    assert.equal(
+      edicionDesdePanel.headers.get('access-control-allow-origin'),
+      'http://localhost:4200',
+    );
+    assert.ok(
+      edicionDesdePanel.headers
+        .get('access-control-allow-methods')
+        ?.split(',')
+        .includes('PUT'),
     );
     const origenAjeno = await fetch(url + '/productos', {
       headers: { Origin: 'https://ajeno.example' },

@@ -1,0 +1,155 @@
+<a class="volver" routerLink="/mermas">← Mermas</a>
+<div class="titulo-pagina">
+  <div>
+    <p class="sobre-titulo">CONTROL DE PÉRDIDAS</p>
+    <h1>Registrar merma</h1>
+    <p class="tenue">
+      Salida de mercancía por caducidad, daño o faltante en el conteo físico.
+    </p>
+  </div>
+  <button
+    class="boton secundario"
+    type="button"
+    (click)="cargar()"
+    [disabled]="consulta.cargando()||guardando()"
+  >
+    Actualizar lotes
+  </button>
+</div>
+@if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando lotes…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  volver="/mermas"
+  (reintentar)="cargar()"
+/>} @else if(!conSaldo().length){
+<div class="panel estado">
+  <h2>No hay lotes con saldo</h2>
+  <p>El registro de una merma requiere mercancía con saldo físico.</p>
+  <a class="boton secundario" routerLink="/lotes">Ver lotes</a>
+</div>
+} @else{ @if(error()){
+<p class="aviso error" role="alert">{{error()}}</p>
+}
+<form
+  class="panel formulario"
+  [formGroup]="formulario"
+  (ngSubmit)="guardar()"
+  novalidate
+  [attr.aria-busy]="guardando()"
+>
+  <fieldset [disabled]="guardando()">
+    <legend class="solo-lectores">Datos de la pérdida</legend>
+    <div class="rejilla-formulario">
+      <div class="fila-completa">
+        <label for="buscar-lote-merma"
+          >Buscar lote por producto, proveedor o número</label
+        ><input
+          #bus
+          id="buscar-lote-merma"
+          type="search"
+          [value]="busqueda()"
+          (input)="busqueda.set(bus.value)"
+        />
+      </div>
+      <div class="fila-completa">
+        <label for="loteId">Lote con saldo</label
+        ><select
+          id="loteId"
+          formControlName="loteId"
+          [attr.aria-invalid]="invalido('loteId')"
+          aria-describedby="error-lote"
+        >
+          <option [ngValue]="null">Seleccionar lote</option>
+          @for(l of disponibles();track l.id){
+          <option [ngValue]="l.id">
+            #{{l.id}} · {{l.nombreProducto}} · {{l.cantidadDisponible}}
+            {{l.unidadMedida}} · {{l.proveedor}}
+          </option>
+          }</select
+        ><app-error-campo
+          [control]="formulario.controls.loteId"
+          identificador="error-lote"
+          [enviado]="enviado()"
+        />@if(!disponibles().length){
+        <p class="ayuda">
+          No hay lotes con saldo que coincidan con la búsqueda.
+        </p>
+        }
+      </div>
+      @if(elegido();as lote){
+      <div class="fila-completa resumen-lote">
+        <span
+          >Saldo físico:
+          <strong
+            >{{lote.cantidadDisponible|number:'1.0-3'}}
+            {{lote.unidadMedida}}</strong
+          ></span
+        ><span>Caducidad: {{fecha(lote.fechaCaducidad)}}</span
+        ><span
+          >Costo unitario: @if(lote.costoUnitario !==
+          undefined){<strong>{{lote.costoUnitario|currency:'MXN':'symbol':'1.2-2'}}</strong>}@else{Sin
+          costo registrado}</span
+        >
+      </div>
+      }
+      <div>
+        <label for="cantidadMerma"
+          >Cantidad de la pérdida {{elegido() ? '('+elegido()?.unidadMedida+')'
+          : ''}}</label
+        ><input
+          id="cantidadMerma"
+          type="number"
+          min="0.001"
+          step="0.001"
+          [max]="elegido()?.cantidadDisponible ?? 999999999.999"
+          formControlName="cantidad"
+          [attr.aria-invalid]="invalido('cantidad')"
+          aria-describedby="error-cantidad-merma"
+        /><app-error-campo
+          [control]="formulario.controls.cantidad"
+          identificador="error-cantidad-merma"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="motivoMerma">Motivo</label
+        ><select
+          id="motivoMerma"
+          formControlName="motivo"
+          [attr.aria-invalid]="invalido('motivo')"
+          aria-describedby="error-motivo-merma"
+        >
+          <option value="">Seleccionar motivo</option>
+          <option value="caducidad">Caducidad</option>
+          <option value="daño">Daño</option>
+          <option value="faltante">Faltante</option></select
+        ><app-error-campo
+          [control]="formulario.controls.motivo"
+          identificador="error-motivo-merma"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div class="fila-completa">
+        @if(valor() !== null){
+        <p class="aviso">
+          Valor estimado de la pérdida:
+          <strong>{{valor()|currency:'MXN':'symbol':'1.2-2'}}</strong>
+        </p>
+        }@else if(elegido()?.costoUnitario === undefined && elegido()){
+        <p class="aviso advertencia">
+          El lote no tiene costo registrado. La pérdida conservará su cantidad,
+          pero no podrá valorarse en dinero.
+        </p>
+        }
+      </div>
+    </div>
+    <div class="pie-formulario">
+      <a class="boton secundario" routerLink="/mermas">Cancelar</a
+      ><button class="boton" type="submit" [disabled]="guardando()">
+        {{guardando()?'Registrando…':'Confirmar merma'}}
+      </button>
+    </div>
+  </fieldset>
+</form>
+}

@@ -1,0 +1,162 @@
+<a class="volver" routerLink="/lotes">← Lotes y caducidades</a>
+<div class="titulo-pagina">
+  <div>
+    <p class="sobre-titulo">INGRESO DE MERCANCÍA</p>
+    <h1>Registrar lote</h1>
+    <p class="tenue">
+      Un ingreso genera un lote independiente con su proveedor, costo y
+      caducidad.
+    </p>
+  </div>
+  <button
+    class="boton secundario"
+    type="button"
+    (click)="cargar()"
+    [disabled]="consulta.cargando() || guardando()"
+  >
+    Actualizar productos
+  </button>
+</div>
+@if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando productos…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  volver="/lotes"
+  (reintentar)="cargar()"
+/>} @else if(!activos().length){
+<div class="panel estado">
+  <h2>No hay productos activos</h2>
+  <p>Se necesita un producto activo para registrar entradas de mercancía.</p>
+  <a class="boton secundario" routerLink="/productos">Ver productos</a>
+</div>
+} @else{ @if(error()){
+<p class="aviso error" role="alert">{{error()}}</p>
+}
+<form
+  class="panel formulario"
+  [formGroup]="formulario"
+  (ngSubmit)="guardar()"
+  novalidate
+  [attr.aria-busy]="guardando()"
+>
+  <fieldset [disabled]="guardando()">
+    <legend class="solo-lectores">Datos del lote</legend>
+    <div class="rejilla-formulario">
+      <div>
+        <label for="productoId">Producto</label
+        ><select
+          id="productoId"
+          formControlName="productoId"
+          [attr.aria-invalid]="invalido('productoId')"
+          aria-describedby="error-producto"
+        >
+          <option [ngValue]="null">Seleccionar producto</option>
+          @for(p of activos();track p.id){
+          <option [ngValue]="p.id">{{p.nombre}} · {{p.unidadMedida}}</option>
+          }</select
+        ><app-error-campo
+          [control]="formulario.controls.productoId"
+          identificador="error-producto"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="proveedor">Proveedor</label
+        ><input
+          id="proveedor"
+          formControlName="proveedor"
+          maxlength="150"
+          [attr.aria-invalid]="invalido('proveedor')"
+          aria-describedby="error-proveedor"
+        /><app-error-campo
+          [control]="formulario.controls.proveedor"
+          identificador="error-proveedor"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="cantidadDisponible"
+          >Cantidad recibida {{elegido() ? '('+elegido()?.unidadMedida+')' :
+          ''}}</label
+        ><input
+          id="cantidadDisponible"
+          type="number"
+          min="0.001"
+          max="999999999.999"
+          step="0.001"
+          formControlName="cantidadDisponible"
+          [attr.aria-invalid]="invalido('cantidadDisponible')"
+          aria-describedby="error-cantidad"
+        /><app-error-campo
+          [control]="formulario.controls.cantidadDisponible"
+          identificador="error-cantidad"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="costoUnitario"
+          >Costo unitario {{elegido() ? '(MXN / '+elegido()?.unidadMedida+')' :
+          '(MXN)'}}</label
+        ><input
+          id="costoUnitario"
+          type="number"
+          min="0"
+          max="9999999999.99"
+          step="0.01"
+          formControlName="costoUnitario"
+          [attr.aria-invalid]="invalido('costoUnitario')"
+          aria-describedby="error-costo nota-costo"
+        /><app-error-campo
+          [control]="formulario.controls.costoUnitario"
+          identificador="error-costo"
+          [enviado]="enviado()"
+        />
+        <p id="nota-costo" class="ayuda">
+          Costo de compra por unidad, utilizado para valorar las mermas.
+        </p>
+      </div>
+      <div>
+        <label for="fechaIngreso">Fecha y hora de ingreso</label
+        ><input
+          id="fechaIngreso"
+          type="datetime-local"
+          formControlName="fechaIngreso"
+          [attr.aria-invalid]="invalido('fechaIngreso')"
+          aria-describedby="error-ingreso"
+        /><app-error-campo
+          [control]="formulario.controls.fechaIngreso"
+          identificador="error-ingreso"
+          [enviado]="enviado()"
+        />
+      </div>
+      <div>
+        <label for="fechaCaducidad">Fecha y hora de caducidad</label
+        ><input
+          id="fechaCaducidad"
+          type="datetime-local"
+          formControlName="fechaCaducidad"
+          [attr.aria-invalid]="invalido('fechaCaducidad') || errorFechas()"
+          aria-describedby="error-caducidad error-orden"
+        /><app-error-campo
+          [control]="formulario.controls.fechaCaducidad"
+          identificador="error-caducidad"
+          [enviado]="enviado()"
+        />@if(errorFechas()){
+        <p class="error-campo" id="error-orden" role="alert">
+          {{formulario.hasError('caducado') ? 'La mercancía debe estar vigente
+          al momento del ingreso.' : 'La caducidad debe ser posterior al
+          ingreso.'}}
+        </p>
+        }
+      </div>
+    </div>
+    <p class="ayuda">Las fechas y horas corresponden a Sonora (UTC−07:00).</p>
+    <div class="pie-formulario">
+      <a class="boton secundario" routerLink="/lotes">Cancelar</a
+      ><button class="boton" type="submit" [disabled]="guardando()">
+        {{guardando() ? 'Registrando…' : 'Registrar ingreso'}}
+      </button>
+    </div>
+  </fieldset>
+</form>
+}

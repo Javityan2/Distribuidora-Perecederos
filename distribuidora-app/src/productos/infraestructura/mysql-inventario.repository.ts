@@ -5,7 +5,10 @@ import { DataSource } from 'typeorm';
 import type { Producto } from '../dominio/entidades';
 import { ProductoOrmEntity } from './producto.orm-entity';
 import type { Lote, NuevoLote } from '../dominio/entidades';
-import { LoteNoEncontradoError } from '../dominio/errores';
+import {
+  LoteNoEncontradoError,
+  ProductoNoEncontradoError,
+} from '../dominio/errores';
 import { LoteOrmEntity } from './lote.orm-entity';
 import type { Pedido, NuevoPedido } from '../dominio/entidades';
 import { PedidoNoEncontradoError } from '../dominio/errores';
@@ -34,6 +37,7 @@ export class MysqlInventarioRepository
     return {
       id: registro.id,
       nombre: registro.nombre,
+      activo: registro.activo,
       presentacion: registro.presentacion,
       categoria: registro.categoria,
       ...(registro.imagen ? { imagen: registro.imagen } : {}),
@@ -61,6 +65,49 @@ export class MysqlInventarioRepository
       order: { id: 'DESC' },
     });
     return registros.map((registro) => this.convertirPedido(registro));
+  }
+  async actualizarProducto(producto: Producto): Promise<Producto> {
+    const repo = this.manager.getRepository(ProductoOrmEntity);
+    const registro = await repo.findOneBy({ id: producto.id });
+    if (!registro) throw new ProductoNoEncontradoError(producto.id);
+    repo.merge(registro, {
+      ...producto,
+      precioBase: String(producto.precioBase),
+      stockMinimo: String(producto.stockMinimo),
+    });
+    return this.convertirProducto(await repo.save(registro));
+  }
+
+  async listarSurtidosPedido(pedidoId: number): Promise<MovimientoSurtido[]> {
+    const registros = await this.manager
+      .getRepository(MovimientoSurtidoOrmEntity)
+      .find({ where: { pedidoId }, order: { id: 'ASC' } });
+    const resultado: MovimientoSurtido[] = [];
+    for (const movimiento of registros) {
+      const lotes = await this.manager
+        .getRepository(SurtidoLoteOrmEntity)
+        .find({
+          where: { movimientoId: movimiento.id },
+          order: { loteId: 'ASC' },
+        });
+      resultado.push({
+        pedidoId,
+        productoId: movimiento.productoId,
+        lotes: lotes.map((lote) => ({
+          loteId: lote.loteId,
+          cantidad: Number(lote.cantidad),
+        })),
+      });
+    }
+    return resultado;
+  }
+  async buscarMerma(id: number): Promise<Merma | null> {
+    const registro = await this.manager
+      .getRepository(MermaOrmEntity)
+      .findOneBy({ id });
+    return registro
+      ? { ...registro, cantidad: Number(registro.cantidad) }
+      : null;
   }
   async listarMermas(): Promise<Merma[]> {
     return (
@@ -91,6 +138,9 @@ export class MysqlInventarioRepository
       id: registro.id,
       productoId: registro.productoId,
       proveedor: registro.proveedor,
+      ...(registro.costoUnitario === null
+        ? {}
+        : { costoUnitario: Number(registro.costoUnitario) }),
       cantidadDisponible: Number(registro.cantidadDisponible),
       fechaIngreso: registro.fechaIngreso,
       fechaCaducidad: registro.fechaCaducidad,
@@ -120,6 +170,8 @@ export class MysqlInventarioRepository
     const registro = repositorio.create({
       ...datos,
       cantidadDisponible: String(datos.cantidadDisponible),
+      costoUnitario:
+        datos.costoUnitario === undefined ? null : String(datos.costoUnitario),
     });
 
     const guardado = await repositorio.save(registro);
@@ -139,6 +191,8 @@ export class MysqlInventarioRepository
     repositorio.merge(registro, {
       ...lote,
       cantidadDisponible: String(lote.cantidadDisponible),
+      costoUnitario:
+        lote.costoUnitario === undefined ? null : String(lote.costoUnitario),
     });
 
     const guardado = await repositorio.save(registro);

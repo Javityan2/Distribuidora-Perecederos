@@ -1,0 +1,12 @@
+<div class="panel estado">
+  @if (error?.estado === 404) {
+  <h2>Registro no encontrado</h2>
+  <p>El identificador solicitado no corresponde a un registro existente.</p>
+  <a class="boton secundario" [routerLink]="volver">Volver al listado</a> }
+  @else {
+  <p class="aviso error" role="alert">{{ error?.message }}</p>
+  <button class="boton" type="button" (click)="reintentar.emit()">
+    Reintentar
+  </button>
+  }
+</div>

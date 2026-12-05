@@ -5,6 +5,9 @@ export class ProductoOrmEntity {
   @PrimaryGeneratedColumn({ type: 'int', unsigned: true })
   id!: number;
 
+  @Column({ type: 'boolean', default: true })
+  activo!: boolean;
+
   @Column({ type: 'varchar', length: 120 })
   nombre!: string;
 

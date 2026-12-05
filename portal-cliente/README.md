@@ -2,7 +2,7 @@
 
 El portal de Distribuidora SALO se desarrolló con React, TypeScript y Vite. Se ejecuta como una aplicación independiente que consulta por HTTP el catálogo, la sesión y los pedidos del servicio de la distribuidora.
 
-La aplicación se organiza en `catalogo`, `pedidos`, `sesion`, `api` y `comun`. El cliente HTTP agrega la credencial de sesión, interpreta el sobre de respuesta y muestra un aviso cuando la sesión termina. Los tipos del contrato se importan del servicio durante la compilación.
+La aplicación se organiza en `catalogo`, `pedidos`, `sesion`, `api` y `comun`. Un interceptor del cliente HTTP agrega la credencial vigente a las peticiones, excepto al registro y al inicio de sesión. El cliente interpreta el sobre de respuesta y traduce los conflictos por su código. Un código desconocido muestra un mensaje general. Si termina la sesión, aparece un aviso. Los tipos del contrato se importan del servicio durante la compilación.
 
 ## Configuración local
 
@@ -28,7 +28,7 @@ La migración `AgregarCategoriaProducto` incorpora la categoría. Los productos 
 
 ## Pedidos
 
-Zustand conserva el borrador mientras se navega por el portal. El resumen consulta precios y cantidades vigentes antes de confirmar. La confirmación usa la identidad de la sesión y el servicio decide si puede reservar la mercancía para la fecha solicitada.
+La ruta `/pedido` es pública. El cliente puede preparar el borrador sin sesión y debe iniciar sesión o registrar su negocio para confirmarlo. Zustand conserva el borrador mientras se navega por el portal. El resumen consulta precios y cantidades vigentes antes de confirmar. La confirmación usa la identidad de la sesión y el servicio decide si puede reservar la mercancía para la fecha solicitada.
 
 El historial muestra los pedidos propios, sus importes y su estado. Al repetir un pedido, sus cantidades pasan a un borrador que puede revisarse con la disponibilidad actual.
 

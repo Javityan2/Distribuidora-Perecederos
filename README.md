@@ -9,6 +9,8 @@ También se agregó persistencia en MySQL, validación de datos, autenticación 
 ## Organización del proyecto
 
 - `distribuidora-app/`: aplicación desarrollada con NestJS y TypeScript.
+- `portal-cliente/`: portal público independiente, desarrollado con React.
+- `panel-administrativo/`: aplicación Angular independiente para el personal.
 - `distribuidora-app/src/productos/`: catálogo, lotes, pedidos, surtidos y mermas.
 - `distribuidora-app/src/usuarios/`: perfiles, registro, inicio de sesión y permisos.
 - `distribuidora-app/src/comun/`: filtro HTTP, interceptor de respuestas, middleware de peticiones y validación de identificadores.
@@ -68,6 +70,7 @@ El login devuelve una credencial JWT HS256 con vencimiento de 15 minutos. El gua
 | GET | `/pedidos/:id` | Cliente propietario o personal |
 | POST | `/pedidos/:id/surtidos` | Administrador y almacenista |
 | GET, POST | `/mermas` | Administrador y almacenista |
+| GET | `/mermas/:id` | Administrador y almacenista |
 
 La creación de productos y pedidos incluye la cabecera `Location` con la ruta del recurso creado.
 
@@ -112,7 +115,7 @@ El proyecto se verificó con Node.js 26.8.1 y MySQL Server 8.0.41. Las versiones
 ```powershell
 git clone https://github.com/Javityan2/Distribuidora-Perecederos.git
 cd Distribuidora-Perecederos
-git switch feat-storefront
+git switch feat-administracion
 cd distribuidora-app
 npm ci
 Copy-Item .env.example .env
@@ -150,7 +153,7 @@ La API utiliza `http://localhost:3000` por defecto. Swagger está disponible en 
 
 ## Migraciones y datos iniciales
 
-Se conservan dos migraciones históricas: la creación del inventario y la incorporación de `password_hash`. `synchronize` permanece desactivado; los cambios estructurales se registran mediante nuevas migraciones.
+Las migraciones conservan el historial de inventario, credenciales, categoría, confirmación de pedidos, imagen de producto y campos de administración. `synchronize` permanece desactivado; los cambios estructurales se registran mediante nuevas migraciones.
 
 El seed crea administrador, almacenista, cliente, un producto, dos lotes vigentes de 10 kg, un lote caducado de 50 kg y un pedido recibido. Conserva los registros existentes, sus contraseñas y sus saldos. Las fechas se calculan respecto a la primera ejecución.
 
@@ -200,3 +203,16 @@ El portal del cliente utiliza la identidad comercial Distribuidora SALO. La entr
 - [Evidencias de los cuatro estados del catálogo](docs/evidencias/avance-03/).
 - [Video del recorrido](<docs/evidencias/avance-03/Avance 3.mp4>), con duración de 6 minutos y 4 segundos.
 - [Configuración y ejecución del portal](portal-cliente/README.md).
+
+## Panel administrativo
+
+La rama `feat-administracion` incorpora la aplicación Angular del personal, separada del portal público. El acceso comprueba la sesión y el rol con el servicio central. El resumen del almacén presenta existencias bajo el mínimo, caducidades, pérdidas mensuales, pedidos pendientes y productos vendidos. El personal consulta productos y lotes, registra ingresos y revisa caducidades; el administrador también crea, edita, desactiva y reactiva productos. El panel incorpora el historial y registro de mermas, los filtros de pedidos, la revisión del surtido FEFO y el avance del reparto. La configuración de la API y los comandos de ejecución se describen en el [README del panel](panel-administrativo/README.md).
+
+
+## Documento del Avance 4
+
+El [documento del panel administrativo](docs/entregas/avance-04-panel-administrativo.pdf) contiene la portada académica, el mapa de pantallas, la relación de los nueve casos de uso y los permisos de administrador, almacenista y cliente. La configuración y ejecución de la aplicación se describen en el [README del panel](panel-administrativo/README.md).
+
+
+- [Capturas del Avance 4](docs/evidencias/avance-04/).
+- [Recorrido breve del tablero](docs/evidencias/avance-04/04-tablero-completo.gif).

@@ -40,14 +40,18 @@ export class CrearProductoDto {
   @MaxLength(80)
   categoria?: string;
 
-  @ApiPropertyOptional({ example: '/imagenes/productos/bistec-res.jpg' })
+  @ApiPropertyOptional({
+    example: '/imagenes/productos/bistec-res.jpg',
+    type: String,
+    nullable: true,
+  })
   @IsOptional()
   @IsString()
   @MaxLength(255)
   @Matches(
     /^\/imagenes\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i,
   )
-  imagen?: string;
+  imagen?: string | null;
   @ApiProperty({ enum: ['kg', 'pieza', 'caja'] })
   @IsEnum({ kg: 'kg', pieza: 'pieza', caja: 'caja' })
   unidadMedida!: 'kg' | 'pieza' | 'caja';

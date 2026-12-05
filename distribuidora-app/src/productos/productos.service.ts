@@ -5,7 +5,11 @@ import { descontarReservas } from './dominio/disponibilidad';
 import { existenciaEnMilesimas } from './dominio/lotes-vigentes';
 import type { ProductoPortal } from './dominio/producto-portal';
 import type { NuevoProducto, Pedido, Producto } from './dominio/entidades';
-import { ProductoNoEncontradoError } from './dominio/errores';
+import {
+  ProductoNoEncontradoError,
+  MermaNoEncontradaError,
+  UnidadProductoInvalidaError,
+} from './dominio/errores';
 import { INVENTARIO_REPOSITORY, CATALOGO_REPOSITORY } from './productos.tokens';
 
 @Injectable()
@@ -15,8 +19,10 @@ export class ProductosService {
     private readonly inventario: InventarioRepository,
     @Inject(CATALOGO_REPOSITORY) private readonly catalogo: CatalogoRepository,
   ) {}
-  listar() {
-    return this.inventario.listarProductos();
+  async listar() {
+    return (await this.inventario.listarProductos()).filter(
+      (p) => p.activo !== false,
+    );
   }
   async listarDisponibles() {
     return this.inventario.enTransaccion(async () => {
@@ -25,6 +31,7 @@ export class ProductosService {
       const reservas = await this.inventario.listarPedidosConReserva();
       const catalogo: ProductoPortal[] = [];
       for (const producto of productos) {
+        if (producto.activo === false) continue;
         const resumen = await this.resumir(producto, fecha, reservas);
         if (resumen.cantidadDisponible > 0) catalogo.push(resumen);
       }
@@ -70,15 +77,61 @@ export class ProductosService {
 
   async buscar(id: number) {
     const producto = await this.inventario.buscarProducto(id);
-    if (!producto) throw new ProductoNoEncontradoError(id);
+    if (!producto || producto.activo === false)
+      throw new ProductoNoEncontradoError(id);
     return producto;
   }
   crear(datos: NuevoProducto) {
-    return this.catalogo.crearProducto(datos);
+    return this.catalogo.crearProducto({ ...datos, activo: true });
+  }
+
+  async buscarAdministrativo(id: number) {
+    const producto = await this.inventario.buscarProducto(id);
+    if (!producto) throw new ProductoNoEncontradoError(id);
+    return producto;
+  }
+
+  listarAdministrativos() {
+    return this.inventario.listarProductos();
+  }
+
+  actualizar(id: number, datos: NuevoProducto) {
+    return this.inventario.enTransaccion(async () => {
+      const anterior = await this.buscarAdministrativo(id);
+      if (anterior.unidadMedida !== datos.unidadMedida) {
+        const lotes = await this.inventario.listarLotesProducto(id);
+        const pedidos = await this.catalogo.listarPedidos();
+        if (
+          lotes.length ||
+          pedidos.some((p) =>
+            p.confirmacion?.renglones.some((r) => r.productoId === id),
+          )
+        )
+          throw new UnidadProductoInvalidaError();
+      }
+      return this.catalogo.actualizarProducto({
+        ...anterior,
+        ...datos,
+        id,
+        activo: anterior.activo !== false,
+      });
+    });
+  }
+
+  cambiarActivo(id: number, activo: boolean) {
+    return this.inventario.enTransaccion(async () => {
+      const producto = await this.buscarAdministrativo(id);
+      return this.catalogo.actualizarProducto({ ...producto, activo });
+    });
   }
   async listarLotes(id: number) {
-    await this.buscar(id);
+    await this.buscarAdministrativo(id);
     return this.inventario.listarLotesProducto(id);
+  }
+  async buscarMerma(id: number) {
+    const merma = await this.catalogo.buscarMerma(id);
+    if (!merma) throw new MermaNoEncontradaError(id);
+    return merma;
   }
   listarMermas() {
     return this.catalogo.listarMermas();

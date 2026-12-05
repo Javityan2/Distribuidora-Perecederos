@@ -1,0 +1,132 @@
+<section aria-labelledby="titulo-productos">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">CATÁLOGO</p>
+      <h1 id="titulo-productos">Productos</h1>
+      <p class="tenue">Datos comerciales, categorías y estado de venta.</p>
+    </div>
+    <div class="acciones">
+      <button
+        class="boton secundario"
+        type="button"
+        (click)="cargar()"
+        [disabled]="consulta.cargando()"
+      >
+        Actualizar</button
+      >@if(sesion.usuario()?.rol === 'administrador'){<a
+        class="boton"
+        routerLink="/productos/nuevo"
+        >Nuevo producto</a
+      >}
+    </div>
+  </div>
+  @if(consulta.cargando()){
+  <div class="panel estado" role="status">
+    <span class="girando" aria-hidden="true"></span> Cargando productos…
+  </div>
+  } @else if(consulta.error()){<app-error-consulta
+    [error]="consulta.error()"
+    (reintentar)="cargar()"
+  />} @else {
+  <div class="panel filtros">
+    <div>
+      <label for="buscar-producto">Buscar por nombre</label
+      ><input
+        #buscar
+        id="buscar-producto"
+        type="search"
+        [value]="busqueda()"
+        (input)="busqueda.set(buscar.value);pagina.set(1)"
+      />
+    </div>
+    <div>
+      <label for="categoria-producto">Categoría</label
+      ><select
+        #cat
+        id="categoria-producto"
+        [value]="categoria()"
+        (change)="categoria.set(cat.value);pagina.set(1)"
+      >
+        <option value="">Todas</option>
+        @for(c of categorias();track c){
+        <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="estado-producto">Estado</label
+      ><select
+        #est
+        id="estado-producto"
+        [value]="estado()"
+        (change)="estado.set(est.value);pagina.set(1)"
+      >
+        <option value="todos">Todos</option>
+        <option value="activos">Activos</option>
+        <option value="inactivos">Desactivados</option>
+      </select>
+    </div>
+  </div>
+  <div class="panel">
+    @if(filtrados().length){
+    <div class="tabla-scroll" tabindex="0" aria-label="Catálogo de productos">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col">Categoría</th>
+            <th scope="col" class="numero">Precio</th>
+            <th scope="col" class="numero">Mínimo</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(p of visibles();track p.id){
+          <tr>
+            <th scope="row">
+              {{ p.nombre }}<span class="subdato"
+                >#{{p.id}} · {{p.presentacion}}</span
+              >
+            </th>
+            <td>{{p.categoria || 'Sin categoría'}}</td>
+            <td class="numero">
+              {{p.precioBase | currency:'MXN':'symbol':'1.2-2'}} /
+              {{p.unidadMedida}}
+            </td>
+            <td class="numero">
+              {{p.stockMinimo | number:'1.0-3'}} {{p.unidadMedida}}
+            </td>
+            <td>
+              <span
+                class="etiqueta"
+                [class.correcto]="p.activo !== false"
+                [class.neutro]="p.activo === false"
+                >{{p.activo !== false ? 'Activo' : 'Desactivado'}}</span
+              >
+            </td>
+            <td>
+              <a
+                [routerLink]="['/productos',p.id]"
+                [attr.aria-label]="'Ver '+p.nombre"
+                >Ver producto →</a
+              >
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginacion
+      [pagina]="paginaVista()"
+      [total]="filtrados().length"
+      (cambiar)="pagina.set($event)"
+    />} @else{
+    <p class="vacio">
+      {{consulta.datos()?.length ? 'No hay productos que coincidan con los
+      filtros.' : 'Todavía no hay productos registrados.'}}
+    </p>
+    }
+  </div>
+  }
+</section>

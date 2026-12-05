@@ -1,0 +1,73 @@
+<main class="acceso">
+  <section class="acceso-presentacion" aria-label="Distribuidora SALO">
+    <app-marca />
+    <div>
+      <p class="sobre-titulo">OPERACIÓN Y CONTROL</p>
+      <h1>El almacén,<br />en orden.</h1>
+      <p>
+        Inventario por lotes, pedidos y control de pérdidas en un mismo lugar.
+      </p>
+    </div>
+    <p class="nota">Distribuidora de productos perecederos</p>
+  </section>
+  <section class="acceso-formulario" aria-labelledby="titulo-acceso">
+    <div class="acceso-caja">
+      <p class="sobre-titulo">PANEL ADMINISTRATIVO</p>
+      <h2 id="titulo-acceso">Acceso del personal</h2>
+      <p class="tenue">
+        Inicia sesión con tu cuenta de administrador o almacenista.
+      </p>
+      @if (sesion.aviso()) {
+      <p class="aviso" role="status">{{ sesion.aviso() }}</p>
+      } @if (error()) {
+      <p class="aviso error" role="alert">{{ error() }}</p>
+      }
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="entrar()"
+        novalidate
+        [attr.aria-busy]="ocupado()"
+      >
+        <fieldset [disabled]="ocupado()">
+          <label for="correo">Correo electrónico</label>
+          <input
+            id="correo"
+            type="email"
+            formControlName="correo"
+            autocomplete="username"
+            maxlength="254"
+            [attr.aria-invalid]="invalido('correo')"
+            [attr.aria-describedby]="invalido('correo') ? 'error-correo' : null"
+          />
+          @if (invalido('correo')) {
+          <p class="error-campo" id="error-correo" role="alert">
+            Escribe un correo electrónico válido.
+          </p>
+          }
+          <label for="password">Contraseña</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            maxlength="128"
+            [attr.aria-invalid]="invalido('password')"
+            [attr.aria-describedby]="invalido('password') ? 'error-password' : null"
+          />
+          @if (invalido('password')) {
+          <p class="error-campo" id="error-password" role="alert">
+            Escribe tu contraseña, de hasta 128 caracteres.
+          </p>
+          }
+          <button class="boton ancho" type="submit" [disabled]="ocupado()">
+            {{ ocupado() ? 'Comprobando acceso…' : 'Iniciar sesión' }}
+          </button>
+        </fieldset>
+      </form>
+      <div class="acceso-pie">
+        <span>¿Buscas hacer un pedido?</span
+        ><a [href]="configuracion.portalUrl">Ir al portal del cliente ↗</a>
+      </div>
+    </div>
+  </section>
+</main>

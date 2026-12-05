@@ -7,6 +7,7 @@ import {
   ProductoNoEncontradoError,
   PedidoNoEncontradoError,
   LoteNoEncontradoError,
+  MermaNoEncontradaError,
 } from '../../productos/dominio/errores';
 import { UsuarioNoEncontradoError } from '../../usuarios/dominio/errores';
 import type { PeticionHttp } from '../middleware/peticion-id.middleware';
@@ -35,6 +36,7 @@ export class HttpErrorFilter implements ExceptionFilter {
         error instanceof ProductoNoEncontradoError ||
         error instanceof PedidoNoEncontradoError ||
         error instanceof LoteNoEncontradoError ||
+        error instanceof MermaNoEncontradaError ||
         error instanceof UsuarioNoEncontradoError;
       status = noExiste ? 404 : 409;
       mensaje = error.message;

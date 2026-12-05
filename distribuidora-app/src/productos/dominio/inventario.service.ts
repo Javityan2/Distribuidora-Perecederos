@@ -12,6 +12,9 @@ import {
 } from './entidades';
 import {
   CantidadInvalidaError,
+  CostoInvalidoError,
+  ProductoInactivoError,
+  PrevisionSurtidoDesactualizadaError,
   FechaInvalidaError,
   EstadoPedidoInvalidoError,
   FechaEntregaInvalidaError,
@@ -66,6 +69,7 @@ export class InventarioService {
       for (const [productoId, cantidad] of this.agrupar(datos.lineas)) {
         const producto = await this.repo.buscarProducto(productoId);
         if (!producto) throw new ProductoNoEncontradoError(productoId);
+        if (producto.activo === false) throw new ProductoInactivoError();
         const libres = descontarReservas(
           await this.repo.listarLotesProducto(productoId),
           reservas,
@@ -117,8 +121,20 @@ export class InventarioService {
   registrarLote(datos: NuevoLote) {
     return this.repo.enTransaccion(async () => {
       this.cantidad(datos.cantidadDisponible);
-      if (!(await this.repo.buscarProducto(datos.productoId)))
-        throw new ProductoNoEncontradoError(datos.productoId);
+      const producto = await this.repo.buscarProducto(datos.productoId);
+      if (!producto) throw new ProductoNoEncontradoError(datos.productoId);
+      if (producto.activo === false) throw new ProductoInactivoError();
+      if (
+        datos.costoUnitario !== undefined &&
+        (!Number.isFinite(datos.costoUnitario) ||
+          datos.costoUnitario < 0 ||
+          datos.costoUnitario > 9999999999.99 ||
+          Math.abs(
+            datos.costoUnitario - Math.round(datos.costoUnitario * 100) / 100,
+          ) >
+            Number.EPSILON * Math.max(1, Math.abs(datos.costoUnitario)) * 2)
+      )
+        throw new CostoInvalidoError();
       if (
         !Number.isFinite(datos.fechaIngreso.getTime()) ||
         !Number.isFinite(datos.fechaCaducidad.getTime()) ||
@@ -134,6 +150,25 @@ export class InventarioService {
   surtirPedido(
     pedidoId: number,
     lineas: LineaPedido[],
+    prevision?: Pick<MovimientoSurtido, 'productoId' | 'lotes'>[],
+  ): Promise<MovimientoSurtido[]> {
+    return this.procesarSurtido(pedidoId, lineas, true, prevision);
+  }
+
+  previsualizarSurtido(
+    pedidoId: number,
+    lineas: LineaPedido[],
+  ): Promise<MovimientoSurtido[]> {
+    return this.procesarSurtido(pedidoId, lineas, false);
+  }
+
+  // La vista previa y la confirmación comparten FEFO. Al confirmar se calcula de
+  // nuevo dentro de la transacción para considerar ingresos, mermas y reservas.
+  private procesarSurtido(
+    pedidoId: number,
+    lineas: LineaPedido[],
+    aplicar: boolean,
+    prevision?: Pick<MovimientoSurtido, 'productoId' | 'lotes'>[],
   ): Promise<MovimientoSurtido[]> {
     return this.repo.enTransaccion(async () => {
       const pedido = await this.repo.buscarPedido(pedidoId);
@@ -189,18 +224,37 @@ export class InventarioService {
             this.milesimas(lote.cantidadDisponible),
           );
           const original = porId.get(lote.id)!;
-          await this.repo.actualizarLote({
-            ...original,
-            cantidadDisponible:
-              (this.milesimas(original.cantidadDisponible) - tomada) / 1000,
-          });
+          if (aplicar)
+            await this.repo.actualizarLote({
+              ...original,
+              cantidadDisponible:
+                (this.milesimas(original.cantidadDisponible) - tomada) / 1000,
+            });
           movimiento.lotes.push({ loteId: lote.id, cantidad: tomada / 1000 });
           restante -= tomada;
         }
-        await this.repo.registrarSurtido(movimiento);
+        if (aplicar) await this.repo.registrarSurtido(movimiento);
         movimientos.push(movimiento);
       }
-      await this.repo.actualizarPedido({ ...pedido, estado: 'surtido' });
+      if (aplicar && prevision) {
+        const normalizar = (
+          plan: Pick<MovimientoSurtido, 'productoId' | 'lotes'>[],
+        ) =>
+          JSON.stringify(
+            plan
+              .map((m) => ({
+                productoId: m.productoId,
+                lotes: m.lotes
+                  .map((l) => ({ loteId: l.loteId, cantidad: l.cantidad }))
+                  .sort((a, b) => a.loteId - b.loteId),
+              }))
+              .sort((a, b) => a.productoId - b.productoId),
+          );
+        if (normalizar(prevision) !== normalizar(movimientos))
+          throw new PrevisionSurtidoDesactualizadaError();
+      }
+      if (aplicar)
+        await this.repo.actualizarPedido({ ...pedido, estado: 'surtido' });
       return movimientos;
     });
   }

@@ -1,0 +1,132 @@
+<a class="volver" routerLink="/productos">← Productos</a>
+@if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando producto y lotes…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  (reintentar)="cargar()"
+/>} @else if(consulta.datos();as d){
+<section [attr.aria-busy]="ocupado()">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">PRODUCTO #{{d.producto.id}}</p>
+      <h1>{{d.producto.nombre}}</h1>
+      <p class="tenue">
+        {{d.producto.categoria || 'Sin categoría'}} ·
+        {{d.producto.presentacion}}
+      </p>
+    </div>
+    <div class="acciones">
+      @if(sesion.usuario()?.rol === 'administrador'){<a
+        class="boton secundario"
+        [routerLink]="['/productos',d.producto.id,'editar']"
+        >Editar producto</a
+      ><button
+        type="button"
+        class="boton secundario"
+        [class.peligro]="d.producto.activo !== false"
+        (click)="cambiarEstado()"
+        [disabled]="ocupado()"
+      >
+        {{d.producto.activo === false ? 'Reactivar' : 'Desactivar'}}</button
+      >}
+    </div>
+  </div>
+  @if(error()){
+  <p class="aviso error" role="alert">{{error()}}</p>
+  }
+  <div class="panel ficha-producto">
+    @if(d.producto.imagen && !imagenFallida()){<img
+      class="miniatura-producto"
+      [src]="configuracion.portalUrl+d.producto.imagen"
+      [alt]="d.producto.nombre"
+      (error)="imagenFallida.set(true)"
+    />}
+    <dl class="datos-ficha">
+      <div>
+        <dt>Precio de venta</dt>
+        <dd>
+          {{d.producto.precioBase | currency:'MXN':'symbol':'1.2-2'}} /
+          {{d.producto.unidadMedida}}
+        </dd>
+      </div>
+      <div>
+        <dt>Stock mínimo</dt>
+        <dd>
+          {{d.producto.stockMinimo | number:'1.0-3'}}
+          {{d.producto.unidadMedida}}
+        </dd>
+      </div>
+      <div>
+        <dt>Estado</dt>
+        <dd>
+          <span
+            class="etiqueta"
+            [class.correcto]="d.producto.activo !== false"
+            [class.neutro]="d.producto.activo === false"
+            >{{d.producto.activo === false ? 'Desactivado' : 'Activo'}}</span
+          >
+        </dd>
+      </div>
+    </dl>
+  </div>
+  @if(d.producto.activo === false){
+  <p class="aviso">
+    Este producto conserva su historial, pero no acepta nuevos pedidos ni
+    entradas de mercancía.
+  </p>
+  }
+  <section class="panel" aria-labelledby="titulo-lotes-producto">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-lotes-producto">Lotes del producto</h2>
+        <p>Saldo físico por lote, ordenado por caducidad.</p>
+      </div>
+      @if(d.producto.activo !== false){<a
+        class="boton pequeno"
+        routerLink="/lotes/nuevo"
+        [queryParams]="{producto:d.producto.id}"
+        >Registrar lote</a
+      >}
+    </div>
+    @if(d.lotes.length){
+    <div class="tabla-scroll" tabindex="0" aria-label="Lotes del producto">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Lote</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col" class="numero">Costo unitario</th>
+            <th scope="col" class="numero">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(l of d.lotes;track l.id){
+          <tr>
+            <th scope="row"><a [routerLink]="['/lotes',l.id]">#{{l.id}}</a></th>
+            <td>{{l.proveedor}}</td>
+            <td>{{fecha(l.fechaCaducidad)}}</td>
+            <td class="numero">
+              @if(l.costoUnitario !== undefined){ {{l.costoUnitario |
+              currency:'MXN':'symbol':'1.2-2'}} }@else{<span class="tenue"
+                >Sin costo registrado</span
+              >}
+            </td>
+            <td class="numero">
+              {{l.cantidadDisponible | number:'1.0-3'}}
+              {{d.producto.unidadMedida}}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else{
+    <p class="vacio">
+      Este producto todavía no tiene lotes. El alta del producto no genera
+      existencias.
+    </p>
+    }
+  </section>
+</section>
+}

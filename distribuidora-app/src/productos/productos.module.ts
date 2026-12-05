@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsuariosModule } from '../usuarios/usuarios.module';
 import { ProductosController } from './productos.controller';
+import { AdministracionController } from './administracion.controller';
+import { TableroService } from './tablero.service';
 import { LotesController } from './lotes.controller';
 import { PedidosController } from './pedidos.controller';
 import { MermasController } from './mermas.controller';
@@ -31,6 +33,7 @@ import { SurtidoLoteOrmEntity } from './infraestructura/surtido-lote.orm-entity'
     ]),
   ],
   controllers: [
+    AdministracionController,
     ProductosController,
     LotesController,
     PedidosController,
@@ -46,6 +49,7 @@ import { SurtidoLoteOrmEntity } from './infraestructura/surtido-lote.orm-entity'
       useFactory: (repo: InventarioRepository) => new InventarioService(repo),
     },
     ProductosService,
+    TableroService,
     PedidosService,
   ],
 })

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { IdPositivoPipe } from '../comun/pipes/id-positivo.pipe';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InventarioService } from './dominio/inventario.service';
 import { ProductosService } from './productos.service';
@@ -18,6 +19,11 @@ export class MermasController {
   @ApiOperation({ summary: 'Consultar pérdidas registradas' })
   listar() {
     return this.productos.listarMermas();
+  }
+  @Get(':id')
+  @ApiOperation({ summary: 'Consultar el registro de una pérdida' })
+  buscar(@Param('id', IdPositivoPipe) id: number) {
+    return this.productos.buscarMerma(id);
   }
   @Post()
   @ApiOperation({ summary: 'Registrar una pérdida y descontar el lote' })

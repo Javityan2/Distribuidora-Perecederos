@@ -13,6 +13,7 @@ import {
 import {
   LoteNoEncontradoError,
   PedidoNoEncontradoError,
+  ProductoNoEncontradoError,
 } from '../dominio/errores';
 
 export class InMemoryInventarioRepository
@@ -77,6 +78,17 @@ export class InMemoryInventarioRepository
         .sort((a, b) => b.id - a.id),
     );
   }
+  async actualizarProducto(producto: Producto) {
+    const indice = this.productos.findIndex((p) => p.id === producto.id);
+    if (indice < 0) throw new ProductoNoEncontradoError(producto.id);
+    this.productos[indice] = structuredClone(producto);
+    return structuredClone(producto);
+  }
+  async listarSurtidosPedido(pedidoId: number) {
+    return structuredClone(
+      this.movimientos.filter((m) => m.pedidoId === pedidoId),
+    );
+  }
   async listarProductos() {
     return structuredClone(this.productos);
   }
@@ -137,6 +149,11 @@ export class InMemoryInventarioRepository
     const merma = { ...structuredClone(datos), id: this.mermas.length + 1 };
     this.mermas.push(merma);
     return structuredClone(merma);
+  }
+  async buscarMerma(id: number): Promise<Merma | null> {
+    return structuredClone(
+      this.mermas.find((merma) => merma.id === id) ?? null,
+    );
   }
   async listarMermas() {
     return structuredClone(this.mermas);

@@ -9,7 +9,8 @@ export interface Producto {
   precioBase: number;
   stockMinimo: number;
   categoria?: string;
-  imagen?: string;
+  imagen?: string | null;
+  activo?: boolean;
 }
 
 // Cada entrada de mercancía debe generar un lote.
@@ -17,6 +18,8 @@ export interface Lote {
   id: number;
   productoId: number;
   proveedor: string;
+  // Los ingresos históricos pueden no tener un costo registrado.
+  costoUnitario?: number;
   cantidadDisponible: number;
   fechaIngreso: Date;
   fechaCaducidad: Date;

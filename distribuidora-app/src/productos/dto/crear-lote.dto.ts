@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsInt,
   IsISO8601,
   IsNumber,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -26,6 +27,17 @@ export class CrearLoteDto {
   @MinLength(1)
   @MaxLength(150)
   proveedor!: string;
+
+  @ApiPropertyOptional({
+    example: 120,
+    description:
+      'Costo de compra por unidad de medida; los lotes históricos pueden no tenerlo.',
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(9999999999.99)
+  costoUnitario?: number;
   @ApiProperty({ example: 20 })
   @IsNumber({ maxDecimalPlaces: 3 })
   @Max(999999999.999)

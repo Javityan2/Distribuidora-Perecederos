@@ -1,0 +1,321 @@
+<a class="volver" routerLink="/pedidos">← Pedidos</a> @if(consulta.cargando()){
+<div class="panel estado" role="status">Cargando pedido…</div>
+} @else if(consulta.error()){<app-error-consulta
+  [error]="consulta.error()"
+  volver="/pedidos"
+  (reintentar)="cargar()"
+/>} @else if(consulta.datos();as d){
+<section [attr.aria-busy]="guardando()">
+  <div class="titulo-pagina">
+    <div>
+      <p class="sobre-titulo">VENTAS Y DISTRIBUCIÓN</p>
+      <h1>Pedido #{{d.pedido.id}}</h1>
+      <p class="tenue">
+        {{cliente()?.nombre || 'Cliente #'+d.pedido.clienteId}}
+      </p>
+    </div>
+    <div class="acciones">
+      <button
+        class="boton secundario"
+        type="button"
+        (click)="cargar()"
+        [disabled]="ocupado()"
+      >
+        Actualizar pedido</button
+      >@if(sesion.usuario()?.rol==='administrador' && siguiente()){<button
+        class="boton"
+        type="button"
+        (click)="cambiarEstado()"
+        [disabled]="ocupado()"
+      >
+        {{siguiente()==='en ruta'?'Enviar a reparto':'Marcar entregado'}}</button
+      >}
+    </div>
+  </div>
+  @if(error()){
+  <p class="aviso error" role="alert">{{error()}}</p>
+  }
+  <ol class="pasos-pedido" aria-label="Estado del pedido">
+    @for(estado of estados;track estado){
+    <li
+      [class.alcanzado]="alcanzado(estado)"
+      [attr.aria-current]="d.pedido.estado===estado?'step':null"
+    >
+      <span class="capitalizar">{{estado}}</span
+      >@if(d.pedido.estado===estado){<small>Estado actual</small>}
+    </li>
+    }
+  </ol>
+  <div class="panel ficha-producto">
+    <dl class="datos-ficha">
+      <div>
+        <dt>Cliente</dt>
+        <dd>
+          {{cliente()?.nombre || 'Cliente #'+d.pedido.clienteId}}<span
+            class="subdato"
+            >{{cliente()?.correo}}</span
+          >
+        </dd>
+      </div>
+      <div>
+        <dt>Fecha de registro</dt>
+        <dd>{{fecha(d.pedido.fecha)}}</dd>
+      </div>
+      <div>
+        <dt>Entrega solicitada</dt>
+        <dd>
+          {{d.pedido.confirmacion?entrega(d.pedido.confirmacion.fechaEntrega):'No
+          registrada'}}
+        </dd>
+      </div>
+      <div>
+        <dt>Total del pedido</dt>
+        <dd>
+          @if(d.pedido.confirmacion){
+          {{d.pedido.confirmacion.totalCentavos/100|currency:'MXN':'symbol':'1.2-2'}}
+          }@else{Sin importe histórico}
+        </dd>
+      </div>
+    </dl>
+  </div>
+  @if(d.pedido.confirmacion;as confirmacion){
+  <section class="panel" aria-labelledby="titulo-renglones">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-renglones">Productos del pedido</h2>
+        <p>Precios e importes conservados al confirmar la compra.</p>
+      </div>
+    </div>
+    <div class="tabla-scroll" tabindex="0" aria-label="Productos solicitados">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col" class="numero">Cantidad</th>
+            <th scope="col" class="numero">Precio unitario</th>
+            <th scope="col" class="numero">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(r of confirmacion.renglones;track r.productoId){
+          <tr>
+            <th scope="row">
+              {{r.nombre}}<span class="subdato">#{{r.productoId}}</span>
+            </th>
+            <td class="numero">
+              {{r.cantidad|number:'1.0-3'}} {{r.unidadMedida}}
+            </td>
+            <td class="numero">
+              {{r.precioUnitarioCentavos/100|currency:'MXN':'symbol':'1.2-2'}}
+            </td>
+            <td class="numero">
+              {{r.subtotalCentavos/100|currency:'MXN':'symbol':'1.2-2'}}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  } @else{
+  <p class="aviso">
+    Este pedido anterior no conserva renglones ni importes comerciales. Las
+    cantidades de su surtido se registran por separado y no se valoran con
+    precios actuales.
+  </p>
+  } @if(d.pedido.estado==='recibido'){ @if(!d.pedido.confirmacion){
+  <form
+    class="panel formulario"
+    [formGroup]="formulario"
+    (ngSubmit)="previsualizar()"
+    novalidate
+  >
+    <fieldset [disabled]="ocupado()">
+      <legend>Renglones del pedido anterior</legend>
+      <div formArrayName="lineas">
+        @for(linea of lineas.controls;track linea;let i=$index){
+        <div class="renglon-pedido" [formGroupName]="i">
+          <div>
+            <label [for]="'producto-linea-'+i">Producto {{i+1}}</label
+            ><select
+              [id]="'producto-linea-'+i"
+              formControlName="productoId"
+              [attr.aria-invalid]="invalido(i,'productoId')"
+              [attr.aria-describedby]="'error-producto-linea-'+i"
+            >
+              <option [ngValue]="null">Seleccionar producto</option>
+              @for(p of d.productos;track p.id){
+              <option [ngValue]="p.id">
+                {{p.nombre}} · {{p.unidadMedida}}{{p.activo===false?' ·
+                Desactivado':''}}
+              </option>
+              }</select
+            ><app-error-campo
+              [control]="linea.controls.productoId"
+              [identificador]="'error-producto-linea-'+i"
+              [enviado]="enviado()"
+            />
+          </div>
+          <div>
+            <label [for]="'cantidad-linea-'+i">Cantidad</label
+            ><input
+              [id]="'cantidad-linea-'+i"
+              type="number"
+              min="0.001"
+              max="999999999.999"
+              step="0.001"
+              formControlName="cantidad"
+              [attr.aria-invalid]="invalido(i,'cantidad')"
+              [attr.aria-describedby]="'error-cantidad-linea-'+i"
+            /><app-error-campo
+              [control]="linea.controls.cantidad"
+              [identificador]="'error-cantidad-linea-'+i"
+              [enviado]="enviado()"
+            />
+          </div>
+          <button
+            class="boton secundario pequeno"
+            type="button"
+            [disabled]="lineas.length<=1"
+            (click)="quitar(i)"
+            [attr.aria-label]="'Quitar renglón '+(i+1)"
+          >
+            Quitar
+          </button>
+        </div>
+        }
+      </div>
+      <div class="pie-formulario">
+        <button
+          class="boton secundario"
+          type="button"
+          [disabled]="lineas.length>=100||ocupado()"
+          (click)="agregar()"
+        >
+          Agregar producto</button
+        ><button class="boton" type="submit" [disabled]="ocupado()">
+          Revisar surtido
+        </button>
+      </div>
+    </fieldset>
+  </form>
+  } @else{
+  <div class="panel panel-cabecera">
+    <div>
+      <h2>Preparar surtido</h2>
+      <p>La propuesta identifica los lotes vigentes siguiendo FEFO.</p>
+    </div>
+    <button
+      class="boton"
+      type="button"
+      [disabled]="ocupado()"
+      (click)="previsualizar()"
+    >
+      Revisar surtido
+    </button>
+  </div>
+  } @if(planVisible()){ @if(plan.cargando()){
+  <div class="panel estado" role="status">Calculando propuesta FEFO…</div>
+  } @else if(plan.error()){<app-error-consulta
+    [error]="plan.error()"
+    volver="/pedidos"
+    (reintentar)="previsualizar()"
+  />} @else if(filasPlan().length){
+  <section class="panel" aria-labelledby="titulo-plan">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-plan">Propuesta de surtido FEFO</h2>
+        <p>El inventario se descuenta únicamente al confirmar.</p>
+      </div>
+    </div>
+    <div
+      class="tabla-scroll"
+      tabindex="0"
+      aria-label="Propuesta de lotes y cantidades"
+    >
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col">Lote</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col" class="numero">Cantidad a tomar</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(r of filasPlan();track r.productoId+'-'+r.loteId){
+          <tr>
+            <th scope="row">{{r.nombre}}</th>
+            <td><a [routerLink]="['/lotes',r.loteId]">#{{r.loteId}}</a></td>
+            <td>{{r.caducidad?fecha(r.caducidad):'No disponible'}}</td>
+            <td>{{r.proveedor}}</td>
+            <td class="numero">{{r.cantidad|number:'1.0-3'}} {{r.unidad}}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pie-accion">
+      <p>
+        Si cambian los lotes o las cantidades, será necesario revisar una
+        propuesta nueva.
+      </p>
+      <button
+        class="boton"
+        type="button"
+        [disabled]="!puedeConfirmar()"
+        (click)="confirmar()"
+      >
+        {{guardando()?'Confirmando…':'Confirmar surtido'}}
+      </button>
+    </div>
+  </section>
+  } @else{
+  <div class="panel estado">
+    <p>No hay renglones para preparar el surtido.</p>
+  </div>
+  }} } @if(d.pedido.estado!=='recibido'){
+  <section class="panel" aria-labelledby="titulo-surtido">
+    <div class="panel-cabecera">
+      <div>
+        <h2 id="titulo-surtido">Surtido registrado</h2>
+        <p>Cantidades descontadas de los lotes indicados.</p>
+      </div>
+    </div>
+    @if(filasSurtido().length){
+    <div
+      class="tabla-scroll"
+      tabindex="0"
+      aria-label="Lotes utilizados en el surtido"
+    >
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col">Lote</th>
+            <th scope="col">Caducidad</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col" class="numero">Cantidad surtida</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(r of filasSurtido();track r.productoId+'-'+r.loteId){
+          <tr>
+            <th scope="row">{{r.nombre}}</th>
+            <td><a [routerLink]="['/lotes',r.loteId]">#{{r.loteId}}</a></td>
+            <td>{{r.caducidad?fecha(r.caducidad):'No disponible'}}</td>
+            <td>{{r.proveedor}}</td>
+            <td class="numero">{{r.cantidad|number:'1.0-3'}} {{r.unidad}}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else{
+    <p class="vacio">El pedido no conserva un detalle de surtido por lote.</p>
+    }
+  </section>
+  }
+</section>
+}
