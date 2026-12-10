@@ -1,0 +1,12 @@
+.expo/
+/android/
+/ios/
+/dist/
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+credentials.json
+*.apk
+*.aab
+

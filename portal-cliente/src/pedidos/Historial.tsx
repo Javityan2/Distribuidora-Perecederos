@@ -110,6 +110,15 @@ export function DetallePedido() {
                           {importe(linea.precioUnitarioCentavos)} ·{" "}
                           {importe(linea.subtotalCentavos)}
                         </p>
+                        {(linea.descuentoPorcentaje ?? 0) > 0 && (
+                          <p>
+                            Descuento por volumen: {linea.descuentoPorcentaje} %
+                            · Ahorro {importe(linea.descuentoCentavos ?? 0)} ·
+                            Precio de lista{" "}
+                            {importe(linea.precioListaCentavos ?? 0)} /{" "}
+                            {linea.unidadMedida}
+                          </p>
+                        )}
                       </li>
                     ))}
                   </ul>

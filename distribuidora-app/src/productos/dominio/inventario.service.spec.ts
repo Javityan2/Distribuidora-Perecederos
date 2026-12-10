@@ -22,7 +22,7 @@ describe('Reglas de inventario', () => {
       lineas: [{ productoId: 1, cantidad: 12 }],
     });
     expect(pedido.estado).toBe('recibido');
-    expect(pedido.confirmacion?.totalCentavos).toBe(216000);
+    expect(pedido.confirmacion?.totalCentavos).toBe(205200);
     expect((await repo.buscarLote(2))?.cantidadDisponible).toBe(10);
     await expect(
       servicio.confirmarPedido(2, {

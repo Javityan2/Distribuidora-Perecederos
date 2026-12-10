@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "SALO Almacén",
+    "slug": "salo-almacen",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "mx.itson.salo.almacen",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "versionCode": 2
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SALO Almacén usa la cámara para comprobar la etiqueta del lote antes de surtir el pedido.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-status-bar"
+    ]
+  }
+}

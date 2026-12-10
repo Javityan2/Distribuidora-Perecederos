@@ -43,3 +43,7 @@ El portal utiliza la marca Distribuidora SALO, con el símbolo original y una pa
 El comando `npm run seed:catalogo`, ejecutado en `distribuidora-app` después de las migraciones, prepara productos de Carnes y pescados, Lácteos y huevos, Frutas y verduras y Productos procesados y congelados. Cada producto tiene su fotografía, un precio de ejemplo y dos lotes iniciales de 10 kg, piezas o cajas, según la unidad de venta, con caducidad a 7 y 14 días desde su creación. La segunda ejecución reconoce los productos y lotes existentes.
 
 La ruta de imagen se guarda con el producto y se incluye en la respuesta del catálogo y del detalle. Los [créditos de las fotografías](public/imagenes/productos/CREDITOS.md) registran su procedencia.
+
+## Descuento por volumen
+
+Desde 10 unidades del mismo producto se aplica un 5 % sobre su precio de lista. La cantidad respeta la unidad de venta del producto. El borrador muestra el precio neto y el ahorro mediante la función compartida del dominio; la confirmación del servicio valida la existencia y guarda los importes finales. El historial conserva los precios y descuentos originales, incluso cuando se repite un pedido y cambian los valores actuales.

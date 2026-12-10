@@ -10,7 +10,13 @@ import type {
 import { Consulta } from "../comun/Consulta";
 import { useSesion } from "../sesion/contexto";
 import { useBorrador } from "./borrador";
-import { hoy, importe, subtotal, validarCantidad } from "./formato";
+import {
+  hoy,
+  importe,
+  subtotal,
+  validarCantidad,
+  calcularPrecioVolumen,
+} from "./formato";
 
 function Resumen({ productos }: { productos: ProductoPortal[] }) {
   const { lineas, cambiar, reemplazar } = useBorrador();
@@ -23,6 +29,15 @@ function Resumen({ productos }: { productos: ProductoPortal[] }) {
     (suma, linea) =>
       suma +
       subtotal(porId.get(linea.productoId)?.precioBase ?? 0, linea.cantidad),
+    0,
+  );
+  const ahorro = lineas.reduce(
+    (suma, linea) =>
+      suma +
+      calcularPrecioVolumen(
+        porId.get(linea.productoId)?.precioBase ?? 0,
+        linea.cantidad,
+      ).descuentoCentavos,
     0,
   );
   const faltantes = lineas.some((linea) => !porId.has(linea.productoId));
@@ -77,6 +92,9 @@ function Resumen({ productos }: { productos: ProductoPortal[] }) {
         <ul className="renglones">
           {lineas.map((linea) => {
             const producto = porId.get(linea.productoId);
+            const precio = producto
+              ? calcularPrecioVolumen(producto.precioBase, linea.cantidad)
+              : undefined;
             return (
               <li key={linea.productoId}>
                 <div>
@@ -124,6 +142,14 @@ function Resumen({ productos }: { productos: ProductoPortal[] }) {
                       }}
                     />
                     <p>
+                      {precio && precio.descuentoPorcentaje > 0 && (
+                        <span>
+                          5 % de descuento · Precio neto{" "}
+                          {importe(precio.precioUnitarioCentavos)} /{" "}
+                          {producto.unidadMedida}
+                          <br />
+                        </span>
+                      )}
                       Subtotal{" "}
                       {importe(subtotal(producto.precioBase, linea.cantidad))}
                     </p>
@@ -161,6 +187,11 @@ function Resumen({ productos }: { productos: ProductoPortal[] }) {
       </div>
       <aside className="panel pedido-resumen">
         <h2>Resumen del pedido</h2>
+        <p>
+          5 % de descuento desde 10 unidades del mismo producto (kg, piezas o
+          cajas). El servicio confirma el importe al registrar el pedido.
+        </p>
+        {ahorro > 0 && <p>Ahorro por volumen: {importe(ahorro)}</p>}
         <p className="precio total-pedido">
           <span>Total</span> <strong>{importe(total)}</strong>
         </p>

@@ -11,6 +11,8 @@ También se agregó persistencia en MySQL, validación de datos, autenticación 
 - `distribuidora-app/`: aplicación desarrollada con NestJS y TypeScript.
 - `portal-cliente/`: portal público independiente, desarrollado con React.
 - `panel-administrativo/`: aplicación Angular independiente para el personal.
+- `aplicacion-movil/`: aplicación React Native y Expo para el almacén.
+- `compartido/api/`: contrato de respuestas y errores HTTP reutilizados por el portal y la aplicación móvil.
 - `distribuidora-app/src/productos/`: catálogo, lotes, pedidos, surtidos y mermas.
 - `distribuidora-app/src/usuarios/`: perfiles, registro, inicio de sesión y permisos.
 - `distribuidora-app/src/comun/`: filtro HTTP, interceptor de respuestas, middleware de peticiones y validación de identificadores.
@@ -163,6 +165,14 @@ El seed crea administrador, almacenista, cliente, un producto, dos lotes vigente
 | `almacen@distribuidora.local` | almacenista | `SEED_ALMACEN_PASSWORD` |
 | `restaurante@distribuidora.local` | cliente | `SEED_CLIENTE_PASSWORD` |
 
+## Catálogo de demostración y precios por volumen
+
+El catálogo reúne carnes y pescados, lácteos y huevos, frutas y verduras, y productos procesados y congelados, con al menos tres ejemplos por categoría e imágenes locales. `npm run seed:catalogo`, desde el servicio, prepara los productos iniciales. Su disponibilidad depende de lotes vigentes, reservas y stock mínimo; un lote caducado conserva su historial y deja de ofrecerse al cliente.
+
+`npm run reponer:catalogo` añade dos lotes de 10 unidades, con vencimiento a 7 y 14 días, a los productos activos con menos de 10 unidades disponibles para compra. Es una utilidad para renovar los datos de demostración: no cambia lotes anteriores, pedidos ni productos desactivados, y no duplica una reposición del mismo día. Conserva como referencia el último costo registrado; si no existe, el costo queda desconocido. En la operación real los ingresos y sus costos se registran desde el panel.
+
+La política comercial aplica un **5 % de descuento desde 10 unidades de un mismo producto**, según su unidad de venta (kg, pieza o caja). El servicio agrupa cantidades por producto y calcula el precio neto, redondeado a centavos antes del subtotal. Guarda precio de lista, porcentaje, ahorro e importe final dentro de la confirmación. Los pedidos anteriores conservan los precios con los que se compraron. El portal anticipa el cálculo con la misma función del dominio; panel y móvil muestran los valores guardados por el servicio.
+
 ## Verificación
 
 ```powershell
@@ -216,3 +226,15 @@ El [documento del panel administrativo](docs/entregas/avance-04-panel-administra
 
 - [Capturas del Avance 4](docs/evidencias/avance-04/).
 - [Recorrido breve del tablero](docs/evidencias/avance-04/04-tablero-completo.gif).
+
+## Aplicación móvil y cierre
+
+SALO Almacén es una aplicación React Native y Expo para administradores y almacenistas. Consulta los pedidos del mismo servicio, muestra la propuesta FEFO y permite comprobar cada lote mediante su etiqueta QR o captura manual. La confirmación del surtido permanece en el servicio central y se refleja en el panel y en el seguimiento del cliente.
+
+La rama de desarrollo móvil es `feat-movil`. El APK se instaló en un teléfono Android real y se comprobó con Metro detenido. Las pruebas incluyeron lectura de QR, permiso denegado, alternativa manual y surtido del pedido #7 por 2 kg del lote #6. La actualización 1.1.0 también se instaló y se comprobó el descuento por volumen en portal, panel y aplicación móvil.
+
+- [Documento del Avance 5 y cierre](docs/entregas/avance-05-aplicacion-movil-cierre.pdf).
+- [Evidencias del teléfono y verificación del APK](docs/evidencias/avance-05/).
+- [Configuración, funcionamiento y compilación del instalable](aplicacion-movil/README.md).
+
+El instalable se genera mediante `aplicacion-movil/compilar-android.ps1`. Las instrucciones reproducibles forman parte del README de la aplicación. Los archivos nativos generados, las claves y los binarios de compilación se conservan fuera de la versión pública. El documento de cierre identifica las limitaciones de distribución y los pendientes de producción. Esta entrega contiene el código, el PDF, las evidencias y las instrucciones para generar el instalable. El video final de cinco a diez minutos no se incluye y permanece pendiente de incorporación; la presentación ante el grupo es un entregable independiente.

@@ -565,7 +565,7 @@ async function ejecutar() {
     );
     assert.equal(confirmado.status, 201);
     const idPortal = confirmado.body.data.id;
-    assert.equal(confirmado.body.data.confirmacion?.totalCentavos, 216000);
+    assert.equal(confirmado.body.data.confirmacion?.totalCentavos, 205200);
     const lectura = await llamada<Pedido>(
       `/pedidos/${idPortal}`,
       'GET',

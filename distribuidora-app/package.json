@@ -1,7 +1,7 @@
 {
   "name": "distribuidora-app",
   "version": "0.0.1",
-  "description": "Servicio de inventario y distribuci\u00f3n de carnes por lotes",
+  "description": "Servicio de inventario y distribución de carnes por lotes",
   "author": "Francisco Javier Sanchez Lopez",
   "private": true,
   "license": "UNLICENSED",
@@ -24,7 +24,8 @@
     "seed": "ts-node src/database/seed.ts",
     "seed:catalogo": "ts-node src/database/seed-catalogo.ts",
     "test:mysql": "ts-node test/mysql.integration.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "reponer:catalogo": "ts-node src/database/reponer-catalogo.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -107,6 +107,7 @@
             </td>
             <td class="numero">
               {{r.precioUnitarioCentavos/100|currency:'MXN':'symbol':'1.2-2'}}
+              @if((r.descuentoPorcentaje ?? 0)>0){<span class="subdato">{{r.descuentoPorcentaje}} % por volumen · Lista {{(r.precioListaCentavos ?? 0)/100|currency:'MXN':'symbol':'1.2-2'}} · Ahorro {{(r.descuentoCentavos ?? 0)/100|currency:'MXN':'symbol':'1.2-2'}}</span>}
             </td>
             <td class="numero">
               {{r.subtotalCentavos/100|currency:'MXN':'symbol':'1.2-2'}}

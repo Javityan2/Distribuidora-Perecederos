@@ -1,4 +1,5 @@
 import { existenciaEnMilesimas, lotesVigentes } from './lotes-vigentes';
+import { calcularPrecioVolumen } from './precio-volumen';
 import { descontarReservas } from './disponibilidad';
 import { finDiaSonora, fechaLocalSonora } from './pedido-portal';
 import type { ConfirmacionPedido, RenglonPedido } from './pedido-portal';
@@ -89,16 +90,12 @@ export class InventarioService {
             cantidad / 1000,
             vigentes / 1000,
           );
-        const precioUnitarioCentavos = Math.round(producto.precioBase * 100);
         renglones.push({
           productoId,
           cantidad: cantidad / 1000,
           nombre: producto.nombre,
           unidadMedida: producto.unidadMedida,
-          precioUnitarioCentavos,
-          subtotalCentavos: Number(
-            (BigInt(precioUnitarioCentavos) * BigInt(cantidad) + 500n) / 1000n,
-          ),
+          ...calcularPrecioVolumen(producto.precioBase, cantidad / 1000),
         });
       }
       const totalCentavos = renglones.reduce(

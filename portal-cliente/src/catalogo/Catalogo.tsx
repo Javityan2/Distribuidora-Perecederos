@@ -141,8 +141,8 @@ export function Catalogo() {
             para tu negocio.
           </h1>
           <p>
-            Consulta la disponibilidad de nuestros productos y prepara tu próximo
-            pedido.
+            Consulta la disponibilidad de nuestros productos y prepara tu
+            próximo pedido.
           </p>
           <a className="boton-claro" href="#catalogo">
             Explorar productos <span aria-hidden="true">↗</span>
@@ -160,6 +160,7 @@ export function Catalogo() {
         <div>
           <p className="antetitulo">Nuestros productos</p>
           <h2>Catálogo disponible</h2>
+          <p>5 % de descuento desde 10 unidades del mismo producto.</p>
         </div>
         <span>Precios en MXN</span>
       </div>

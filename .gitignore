@@ -21,3 +21,7 @@ Thumbs.db
 *.key
 *.pfx
 *.p12
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile

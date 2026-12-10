@@ -8,6 +8,9 @@ export interface ConfirmacionPedido {
 export interface RenglonPedido extends LineaPedido {
   nombre: string;
   unidadMedida: Producto['unidadMedida'];
+  precioListaCentavos?: number;
+  descuentoPorcentaje?: number;
+  descuentoCentavos?: number;
   precioUnitarioCentavos: number;
   subtotalCentavos: number;
 }
